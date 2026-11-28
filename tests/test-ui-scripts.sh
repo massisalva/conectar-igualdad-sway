@@ -768,4 +768,34 @@ done < <(grep -rhoE 'app-id[ =]+"?[A-Za-z0-9_-]+' "$ROOT_DIR/home/.local/bin" "$
   sed -E 's/app-id[ =]+"?//' | sort -u)
 ok "sway: todas las ventanas con app-id propio tienen regla"
 
+# H5 (2026-11-28): las playlists de PyRadio tienen CRLF; la radio se reconoce
+# igual, y una URL vacía no coincide con cualquier cosa.
+(
+  # shellcheck source=/dev/null
+  source <(sed -n '/^normalize_url() {$/,/^}$/p;/^radio_from_url() {$/,/^}$/p' "$ROOT_DIR/home/.local/bin/waybar-music")
+  u=http://radio.test/api/livestream-redirect/AM790
+  PLAYLIST="$TEST_ROOT/h5.csv"
+  printf 'Vacia,?x\r\nRadio Test,%s\r\n' "$u" > "$PLAYLIST"
+  [ "$(radio_from_url "$u" || true)" = "Radio Test" ] || fail "radio: no reconoce la URL exacta con CRLF"
+  [ "$(radio_from_url "$u/live" || true)" = "Radio Test" ] || fail "radio: no reconoce la URL con subruta en un CSV con CRLF (H5)"
+  [ "$(radio_from_url "$u?dist=x" || true)" = "Radio Test" ] || fail "radio: no reconoce la URL con parámetros"
+  if radio_from_url "https://otra.test/stream" >/dev/null; then
+    fail "radio: una línea sin URL coincide con cualquier radio (H5)"
+  fi
+  if radio_from_url "?solo-parametros" >/dev/null; then
+    fail "radio: una URL vacía coincide con cualquier radio (H5)"
+  fi
+)
+ok "waybar-music reconoce radios en playlists con CRLF y no confunde URLs vacías"
+
+(
+  # shellcheck source=/dev/null
+  source <(sed -n '/^open_active() {$/,/^}$/p' "$ROOT_DIR/home/.local/bin/waybar-music")
+  active_source() { printf 'player:Firefox.instance_1_23\n'; }
+  open_graphical_player() { printf 'grafico:%s\n' "$1"; }
+  open_terminal_player() { printf 'terminal:%s\n' "$1"; }
+  [ "$(open_active)" = "grafico:firefox" ] || fail "waybar-music no reconoce un reproductor MPRIS con mayúsculas (H5)"
+)
+ok "waybar-music abre el reproductor aunque su bus MPRIS tenga mayúsculas"
+
 printf 'Pruebas de scripts UI: OK\n'

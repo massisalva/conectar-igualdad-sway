@@ -362,7 +362,9 @@ open_active() {
   local source
   source="$(active_source)"
 
-  case "$source" in
+  # El nombre del bus MPRIS puede venir con mayúsculas; music_player() ya lo
+  # compara en minúsculas (auditoría 2026-11-28, H5).
+  case "${source,,}" in
     radio)
       open_terminal_player foot-music-pyradio pyradio pyradio-music
       ;;
@@ -426,6 +428,9 @@ control_active() {
 
 normalize_url() {
   local u="$1"
+  # Las playlists de PyRadio vienen con fin de línea CRLF: sin esto, la URL
+  # arrastra un \r y deja de coincidir (auditoría 2026-11-28, H5).
+  u="${u//$'\r'/}"
   u="${u//&amp;/&}"
   u="${u%%\?*}"
   u="${u%/}"
@@ -441,12 +446,15 @@ radio_from_url() {
   [ -n "$url" ] || return 1
 
   url_clean="$(normalize_url "$url")"
+  # Vacía coincidiría con cualquier radio en las comparaciones parciales (H5).
+  [ -n "$url_clean" ] || return 1
 
   while IFS=',' read -r name stream rest; do
     [ -n "$name" ] || continue
     [ -n "$stream" ] || continue
 
     stream_clean="$(normalize_url "$stream")"
+    [ -n "$stream_clean" ] || continue
 
     if [ "$stream" = "$url" ] || [ "$stream_clean" = "$url_clean" ]; then
       printf "%s\n" "$name"
