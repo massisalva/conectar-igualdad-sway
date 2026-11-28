@@ -539,3 +539,25 @@ cuidar al implementar:
    `[ -n "$stream_clean" ]`) y no reescribir los CSV administrados por PyRadio.
 
 Firmado: agy, revisión sobre el árbol de trabajo con H4 aplicado.
+
+---
+
+## Estado de H1 — aplicado el 2026-11-28 (con OK de Maxi)
+
+- `home/.config/fish/config.fish`: antes de `exec sway` (solo en TTY1) carga la
+  salida de `30-systemd-environment-d-generator`, con
+  `string split -m 1 '='` y omitiendo `PATH`, como propuso agy.
+- `check.sh`: lee el entorno de un hijo de Sway (`/proc/<sway>/environ` es de
+  root por `cap_sys_nice`) y compara con la salida del generador, sin `PATH`.
+  Sin hijo legible: aviso, no fallo. Si falta alguna variable, la nombra.
+- `tests/test-session-scripts.sh`: corre el `config.fish` real con un `sway`
+  falso (con `PATH` solo para ese falso), con un valor que lleva `=` y un `PATH`
+  trampa. Probado que falla con el `config.fish` anterior.
+- `docs/decisiones.md`: anotado el porqué.
+- Verificación: `tests/run-all.sh` OK. Con la sesión vieja, `check.sh` marcó las
+  6 variables faltantes. Maxi cerró y abrió sesión: Sway arrancó normal, un hijo
+  (`swaybg`) tiene las 6 variables y `CLIPHIST_DB_PATH`, los servicios de sesión
+  están activos y ninguno falló, y `check.sh` da 0 fallos.
+- Copias previas: `backups/manual-20261128-h1/` (`repo/` y `live/config.fish`).
+  Deshacer: copiar `live/config.fish` a `~/.config/fish/config.fish` y volver
+  a entrar a la sesión.
