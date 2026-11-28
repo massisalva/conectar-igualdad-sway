@@ -650,3 +650,28 @@ de `Icon=pyradio`). Es el mismo cambio que Codex revirtió esta mañana
 al arrancar; si es así, revertirlo a mano no alcanza. A decidir: evitar que
 PyRadio lo reescriba (si tiene opción para eso), aceptar su versión en el repo,
 o que `check.sh` tolere esa línea.
+
+---
+
+## Estado de B2 (volumen y lista de paquetes) — aplicado el 2026-11-28 (con OK de Maxi)
+
+- `home/.config/sway/config.d/40-keybindings.conf`: `%d%%` → `%.0f%%` en los
+  3 atajos de volumen (incluido el de silencio, dentro de `sh -c`). `0.29` ahora
+  da `29%` (antes `28%`).
+- `docs/pkglist-pacman.txt`: se suma **solo `shellcheck`** (instalado a mano y
+  sin dependientes). **Corrección a B2:** `desktop-file-utils` (lo traen gtk3,
+  gtk4, mpv, thunar y zathura) y `ffmpeg` (firefox, mpd, mpv, chromaprint)
+  están instalados como dependencias: sumarlos a la lista sería redundante.
+- Verificación: `tests/run-all.sh --sway` OK; `swaymsg reload` → `success: true`,
+  sin errores. Maxi probó las teclas de volumen: la notificación sale redonda.
+  `sway -C` no sirve por SSH (intenta abrir la sesión gráfica).
+- Copias previas: `backups/manual-20261128-b2/` (`repo/` y `live/`).
+
+## Qué queda de esta auditoría
+
+- **Resto, prioridad baja:** H5.3 (subcadena al enfocar), H6.1 (`restore.sh`
+  sin bus), H6.2 (guardia de `swaylock`), B1 (lagunas de `check.sh`) y lo demás
+  de B2 (`streamrip-menu`, `screenshot-menu`, `$saved` en `install_sshd_config`,
+  `fuzzel` en `power-menu`, `tran` sin uso en `disk-notify`, rotación de logs,
+  `--power` en `decisiones.md`, wrapper de `pyradio.desktop`).
+- **Pendiente nuevo:** `pyradio.desktop` (ver arriba).
