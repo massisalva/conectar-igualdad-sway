@@ -6,6 +6,12 @@ LOG_DIR="$HOME/.cache"
 LOG="$LOG_DIR/sway-autostart.log"
 mkdir -p "$LOG_DIR"
 
+# Que el log no crezca sin límite: pasadas las 2000 líneas quedan las últimas
+# 500 (auditoría 2026-11-28, B2).
+if [ -f "$LOG" ] && [ "$(wc -l < "$LOG")" -gt 2000 ]; then
+  tail -n 500 "$LOG" > "$LOG.tmp" && mv -- "$LOG.tmp" "$LOG"
+fi
+
 log() {
   printf '[%(%F %T)T] %s\n' -1 "$*" >> "$LOG"
 }

@@ -42,11 +42,17 @@ if [ -z "${WAYLAND_DISPLAY:-}" ] || [ -z "${SWAYSOCK:-}" ]; then
   exit 1
 fi
 
-DIR="$HOME/Imágenes/Capturas"
+# Como wallpaper-menu: respeta XDG_PICTURES_DIR (auditoría 2026-11-28, B2).
+DIR="${XDG_PICTURES_DIR:-$HOME/Imágenes}/Capturas"
 
 timestamp="$(date +%Y%m%d-%H%M%S)"
 file="${2:-$DIR/captura-$timestamp.png}"
-mkdir -p "$(dirname "$file")"
+
+# La carpeta se crea solo al guardar: copiar al portapapeles o cancelar no la
+# deja creada.
+ensure_dir() {
+  mkdir -p "$(dirname "$file")"
+}
 
 notify_ok() {
   notify_info "Guardada: $1" 2500
@@ -125,6 +131,7 @@ fi
 
 case "$mode" in
   full)
+    ensure_dir
     grim "$file" || capture_failed
     notify_ok "$file"
     ;;
@@ -136,6 +143,7 @@ case "$mode" in
     fi
     geometry="$(slurp || true)"
     [ -n "$geometry" ] || { notify_cancel; exit 0; }
+    ensure_dir
     grim -g "$geometry" "$file" || capture_failed
     notify_ok "$file"
     ;;
@@ -143,6 +151,7 @@ case "$mode" in
   window)
     geometry="$(focused_geometry || true)"
     [ -n "$geometry" ] || { notify_info "No pude detectar la ventana enfocada" 2000; exit 1; }
+    ensure_dir
     grim -g "$geometry" "$file" || capture_failed
     notify_ok "$file"
     ;;

@@ -72,13 +72,12 @@ is_interesting_disk() {
 
 describe_disk() {
   local dev="$1"
-  local name size label model tran
+  local name size label model
 
   name="$(basename "$dev")"
   size="$(lsblk -dn -o SIZE "$dev" 2>/dev/null | sed 's/^ *//')"
   label="$(lsblk -dn -o LABEL "$dev" 2>/dev/null | sed 's/^ *//')"
   model="$(lsblk -dn -o MODEL "$dev" 2>/dev/null | sed 's/^ *//')"
-  tran="$(lsblk -dn -o TRAN "$dev" 2>/dev/null | sed 's/^ *//')"
 
   [ -n "$label" ] || label="$model"
   [ -n "$label" ] || label="$name"

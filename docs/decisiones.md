@@ -92,7 +92,7 @@ el backup incluye los archivos cuyos permisos endurece y el modo previo de
 inicia `mpd.service` como servicio de usuario para completar una instalación nueva.
 Las piezas de sistema se instalan solo con flags
 explícitos: `--polkit`, `--bootloader`, `--sshd`, `--nftables`, `--iwd`,
-`--sysctl`, `--zram` y `--samba`.
+`--sysctl`, `--zram`, `--samba` y `--power`.
 
 `check.sh` valida que lo versionado y lo instalado coincidan. Para archivos de
 sistema protegidos, usar `./check.sh --system --sudo`.
