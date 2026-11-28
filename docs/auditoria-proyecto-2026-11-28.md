@@ -561,3 +561,28 @@ Firmado: agy, revisión sobre el árbol de trabajo con H4 aplicado.
 - Copias previas: `backups/manual-20261128-h1/` (`repo/` y `live/config.fish`).
   Deshacer: copiar `live/config.fish` a `~/.config/fish/config.fish` y volver
   a entrar a la sesión.
+
+---
+
+## Estado de H2 — aplicado el 2026-11-28 (con OK de Maxi)
+
+- `polkit/49-udisks2-storage.rules`: suma `subject.local`, igual que
+  `50-local-power.rules`. `filesystem-mount-system` se conserva con un
+  comentario, como recomendó agy. **(Sin verificar)** si udisks llega a marcar
+  como «de sistema» algún disco USB: por lo que recuerda Claude del código de
+  udisks, los USB no lo son, y entonces esa acción solo alcanzaría a los discos
+  internos (acá solo `sda`, ya montado).
+- `tests/test-system-files.sh`: toda regla de `polkit/` que devuelve
+  `polkit.Result.YES` tiene que exigir `subject.local`. Probado que detecta la
+  regla anterior.
+- Instalación: Maxi corrió `./restore.sh --polkit` (copia previa en
+  `backups/restore-20261128-100300-939866148-197035/`).
+- Verificación con el pendrive de la ISO de Debian:
+  - Por SSH (`Remote=yes`, `Active=yes`): `udisksctl mount
+    --no-user-interaction -b /dev/sdb1` → `NotAuthorizedCanObtain`; no montó.
+    Antes, esa sesión cumplía la regla.
+  - Desde el ícono de Waybar: montó sin contraseña (journal 10:05:35,
+    «Mounted /dev/sdb1») y expulsó (10:05:40, «Powered off /dev/sdb»).
+- Deshacer: la ruta de rollback que muestra `restore.sh`, o copiar la regla de
+  esa carpeta de respaldo a `/etc/polkit-1/rules.d/` con sudo. Copias del repo:
+  `backups/manual-20261128-h2/repo/`.
