@@ -906,6 +906,32 @@ check_session_processes() {
       *) fail "waybar no tiene ~/.local/bin en el PATH: lo que se abre desde la barra no encuentra los comandos propios (environment.d/20-path.conf)" ;;
     esac
   fi
+
+  # H1 (2026-11-28): Sway arranca desde fish y no lee environment.d; config.fish le
+  # carga esas variables. /proc/<sway>/environ no se puede leer (Sway tiene
+  # cap_sys_nice), así que se mira un hijo suyo (sway-autostart, swaybg, foot…).
+  local gen spid child cenv="" line missing=""
+  gen=/usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator
+  spid="$(pgrep -u "$(id -u)" -x sway 2>/dev/null | head -n1 || true)"
+  if [ -n "$spid" ] && [ -x "$gen" ]; then
+    for child in $(pgrep -P "$spid" 2>/dev/null || true); do
+      cenv="$(tr '\0' '\n' < "/proc/$child/environ" 2>/dev/null || true)"
+      [ -n "$cenv" ] && break
+    done
+  fi
+  if [ -z "$cenv" ]; then
+    warn "no puedo verificar el entorno de Sway (sin sesión o sin procesos hijos legibles)"
+  else
+    while IFS= read -r line; do
+      case "$line" in PATH=*|"") continue ;; esac
+      printf '%s\n' "$cenv" | grep -Fxq -- "$line" || missing="$missing ${line%%=*}"
+    done < <("$gen" 2>/dev/null || true)
+    if [ -z "$missing" ]; then
+      ok "Sway tiene las variables de environment.d (tema, Qt, Electron)"
+    else
+      fail "a Sway le faltan variables de environment.d:$missing (si recién cambió config.fish, cerrá sesión y volvé a entrar)"
+    fi
+  fi
 }
 
 check_package_hygiene() {

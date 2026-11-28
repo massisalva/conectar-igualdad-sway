@@ -16,6 +16,19 @@ end
 # Arranca Sway si estamos en TTY1
 if status is-interactive
     if test -z "$WAYLAND_DISPLAY" -a "$XDG_VTNR" = "1"
+        # environment.d/ solo lo lee systemd --user: Sway arranca desde acá y no lo
+        # ve. Se cargan sus variables (menos PATH, que fish maneja como lista) para
+        # que lo que se abre con atajos tenga el mismo entorno que lo que se abre
+        # desde Waybar (auditoría 2026-11-28, H1).
+        set -l gen /usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator
+        if test -x $gen
+            for line in ($gen)
+                set -l kv (string split -m 1 '=' -- $line)
+                test (count $kv) -eq 2; or continue
+                test "$kv[1]" = PATH; and continue
+                set -gx $kv[1] $kv[2]
+            end
+        end
         exec sway
     end
 end

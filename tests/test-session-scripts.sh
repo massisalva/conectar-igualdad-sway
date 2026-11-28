@@ -306,3 +306,27 @@ touch "$XDG_RUNTIME_DIR/disk-notify/no-existe-sdq.added"
 timeout 10 bash "$ROOT_DIR/home/.local/bin/disk-notify" 2>/dev/null || true
 [ ! -e "$XDG_RUNTIME_DIR/disk-notify/no-existe-sdq.added" ] || fail "disk-notify conservó la marca de un disco que ya no está"
 printf 'OK disk-notify olvida avisos de discos desconectados mientras estaba caído\n'
+
+# H1 (2026-11-28): fish le pasa a Sway las variables de environment.d, menos PATH.
+gen=/usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator
+if [ -x /usr/bin/fish ] && [ -x "$gen" ]; then
+  fish_root="$TEST_ROOT/fish-h1"
+  mkdir -p "$fish_root/bin" "$fish_root/home" "$fish_root/config/environment.d"
+  printf 'H1_SIMPLE=uno\nH1_IGUAL=a=b=c\nPATH=/no-existe:$PATH\n' > "$fish_root/config/environment.d/10-test.conf"
+  printf '#!/bin/sh\n/usr/bin/env > "%s/sway.env"\n' "$fish_root" > "$fish_root/bin/sway"
+  chmod +x "$fish_root/bin/sway"
+  # PATH solo con el sway falso: si algo sale mal, no puede arrancar el Sway real.
+  env -i HOME="$fish_root/home" XDG_CONFIG_HOME="$fish_root/config" XDG_VTNR=1 \
+    PATH="$fish_root/bin" TERM=dumb \
+    /usr/bin/fish --no-config -i -c "source '$ROOT_DIR/home/.config/fish/config.fish'" \
+    </dev/null >/dev/null 2>&1 || true
+  [ -f "$fish_root/sway.env" ] || fail "fish: no llegó a lanzar sway desde TTY1"
+  grep -qx 'H1_SIMPLE=uno' "$fish_root/sway.env" || fail "fish: Sway no recibe las variables de environment.d (H1)"
+  grep -qx 'H1_IGUAL=a=b=c' "$fish_root/sway.env" || fail "fish: se cortó un valor con '=' (H1)"
+  if grep -q '^PATH=.*no-existe' "$fish_root/sway.env"; then
+    fail "fish: el PATH de environment.d pisó el de fish (H1)"
+  fi
+  printf 'OK fish le pasa a Sway las variables de environment.d, sin tocar PATH\n'
+else
+  printf 'SKIP fish o el generador de systemd no están instalados (H1)\n'
+fi

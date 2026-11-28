@@ -169,6 +169,9 @@ GTK 3/4 (`settings.ini`) y el entorno de usuario
 (`environment.d/10-visual-theme.conf`). Allí también se define
 `ELECTRON_OZONE_PLATFORM_HINT=auto` para que aplicaciones Electron como
 1Password ejecuten directamente sobre Wayland nativo sin requerir Xwayland.
+`environment.d/` lo lee solo `systemd --user`; como Sway arranca desde fish,
+`config.fish` carga esas mismas variables (menos `PATH`) antes de `exec sway`,
+así `environment.d/` sigue siendo la única fuente (auditoría 2026-11-28, H1).
 
 Para asegurar coherencia visual en aplicaciones Qt, la variable
 `QT_QPA_PLATFORMTHEME` se define como `qt6ct` y `QT_STYLE_OVERRIDE` como
