@@ -1,17 +1,26 @@
 #!/usr/bin/env bash
 
-set -o pipefail
+# Estado de los discos externos para Waybar (custom/disk). Siempre imprime un
+# JSON válido y termina en 0: si lsblk falla, la barra muestra el gestor en
+# reposo en vez de cortarse (auditoría 2026-11-28, H3).
+json="$(lsblk -J -p -o NAME,TYPE,FSTYPE,LABEL,MOUNTPOINT,TRAN,RM,MODEL 2>/dev/null)" || json=""
 
-lsblk -J -p -o NAME,TYPE,FSTYPE,LABEL,MOUNTPOINT,TRAN,RM,MODEL |
+printf '%s' "$json" |
   python -c '
 import json
 import os
 import sys
 
-data = json.load(sys.stdin)
+try:
+    data = json.load(sys.stdin)
+except ValueError:
+    data = {}
+
 has_external = False
 has_mounted_external = False
-label = ""
+disk_label = ""     # modelo o nombre del primer disco externo
+fs_label = ""       # etiqueta del primer sistema de archivos con etiqueta
+mounted_label = ""  # nombre del sistema de archivos montado que se muestra
 fstype = ""
 mount = ""
 
@@ -25,8 +34,19 @@ def is_system_mount(mountpoint):
     return mountpoint in ("/", "/boot", "[SWAP]") or mountpoint.startswith("/boot/")
 
 
+def is_partitioned_disk(node):
+    # ISO híbrida: el disco entero lleva firma (iso9660) y además particiones;
+    # udisks solo monta las particiones. Un disco LUKS sin tabla de particiones
+    # sí cuenta: su hijo es el contenido desbloqueado (auditoría 2026-11-28, H3).
+    return (
+        node.get("type") == "disk"
+        and bool(node.get("children"))
+        and node.get("fstype") != "crypto_LUKS"
+    )
+
+
 def walk(nodes, parent_external=False, parent_model="", parent_tran="", parent_rm=False):
-    global has_external, has_mounted_external, label, fstype, mount
+    global has_external, has_mounted_external, disk_label, fs_label, mounted_label, fstype, mount
 
     for node in nodes:
         device_type = node.get("type") or ""
@@ -36,11 +56,13 @@ def walk(nodes, parent_external=False, parent_model="", parent_tran="", parent_r
             removable = parent_rm
         model = node.get("model") or parent_model
         external = parent_external or is_external(transport, removable)
+        name = os.path.basename(node.get("name") or "Dispositivo externo")
 
+        # Detección de disco conectado: cuenta aunque no tenga nada montable.
         if external and device_type == "disk":
             has_external = True
-            if not label:
-                label = model or os.path.basename(node.get("name") or "Dispositivo externo")
+            if not disk_label:
+                disk_label = model or name
 
         # crypt: el contenido desbloqueado de un disco cifrado (/dev/mapper/...);
         # es el que se monta, no la partición LUKS (auditoría 2026-11-20, H4).
@@ -48,40 +70,39 @@ def walk(nodes, parent_external=False, parent_model="", parent_tran="", parent_r
             external
             and device_type in ("part", "disk", "crypt")
             and node.get("fstype")
+            and not is_partitioned_disk(node)
             and not is_system_mount(node.get("mountpoint") or "")
         ):
-            part_fstype = node.get("fstype") or ""
-            part_mount = node.get("mountpoint") or ""
             part_label = node.get("label") or ""
+            part_mount = node.get("mountpoint") or ""
             has_external = True
 
-            if part_label:
-                label = part_label
-            elif not label:
-                label = os.path.basename(node.get("name") or "Dispositivo externo")
-
-            if part_fstype:
-                fstype = part_fstype
-            if part_mount:
+            if part_label and not fs_label:
+                fs_label = part_label
+            if not fstype:
+                fstype = node.get("fstype") or ""
+            # Una partición sin montar ya no pisa el nombre de la montada (H3).
+            if part_mount and not has_mounted_external:
                 has_mounted_external = True
                 mount = part_mount
+                mounted_label = part_label or name
 
         walk(node.get("children") or [], external, model, transport, removable)
 
 
 walk(data.get("blockdevices") or [])
-display_label = label or "Dispositivo externo"
 
 if has_mounted_external:
     result = {
         "text": "󰋊",
         "tooltip": (
-            f"Dispositivo externo montado: {display_label}\n"
+            f"Dispositivo externo montado: {mounted_label}\n"
             f"Punto: {mount}\nClick para gestionar discos"
         ),
         "class": "mounted",
     }
 elif has_external:
+    display_label = fs_label or disk_label or "Dispositivo externo"
     tooltip = f"Dispositivo externo conectado sin montar: {display_label}"
     if fstype:
         tooltip += f"\nSistema: {fstype}"
@@ -91,4 +112,5 @@ else:
     result = {"text": "󰋊", "tooltip": "Gestor de discos", "class": "idle"}
 
 print(json.dumps(result, ensure_ascii=False))
-'
+' || printf '%s\n' '{"text": "󰋊", "tooltip": "Gestor de discos", "class": "idle"}'
+exit 0

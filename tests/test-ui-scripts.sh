@@ -112,6 +112,54 @@ python -c 'import json,sys; d=json.loads(sys.argv[1]); assert d["class"] != "mou
   fail "disk-status mostró como montado un disco del sistema"
 ok "disk-status ve los discos cifrados montados e ignora los montajes del sistema"
 
+# H3 (2026-11-28): ISO híbrida, disco con varias particiones, lsblk que falla
+# y disco cifrado sin tabla de particiones.
+disk_menu() {  # JSON de lsblk -> menú de disk-manager (sin montar nada)
+  (
+    export LSBLK_JSON="$1"
+    lsblk() { printf '%s\n' "$LSBLK_JSON"; }
+    findmnt() { return 1; }
+    export -f lsblk findmnt
+    DISK_MANAGER_DRY_RUN=1 bash "$ROOT_DIR/home/.local/bin/disk-manager"
+  )
+}
+iso='{"blockdevices":[{"name":"/dev/sdw","type":"disk","fstype":"iso9660","label":"Debian 13","tran":"usb","rm":true,"model":"DataTraveler","mountpoint":null,"children":[{"name":"/dev/sdw1","type":"part","fstype":"iso9660","label":"Debian 13","mountpoint":null},{"name":"/dev/sdw2","type":"part","fstype":"vfat","label":null,"mountpoint":null}]}]}'
+menu="$(disk_menu "$iso")"
+[ "$(grep -c 'Montar | Debian 13$' <<< "$menu")" = 1 ] ||
+  fail "disk-manager ofrece montar el disco entero de una ISO híbrida (H3): $menu"
+grep -Fq 'Montar | Sin etiqueta' <<< "$menu" || fail "disk-manager perdió la partición sin etiqueta de la ISO"
+grep -Fq 'Expulsar | Debian 13' <<< "$menu" || fail "disk-manager no ofrece expulsar la ISO"
+disk_json="$(disk_class "$iso")"
+python -c 'import json,sys; d=json.loads(sys.argv[1]); assert d["class"] == "connected", d; assert "Debian 13" in d["tooltip"], d' "$disk_json" ||
+  fail "disk-status no muestra conectada una ISO híbrida"
+
+multi='{"blockdevices":[{"name":"/dev/sdv","type":"disk","tran":"usb","rm":true,"model":"Disco","children":[{"name":"/dev/sdv1","type":"part","fstype":"ext4","label":"MIS_DATOS","mountpoint":"/run/media/prueba/MIS_DATOS"},{"name":"/dev/sdv2","type":"part","fstype":"vfat","label":"EFI_PART","mountpoint":null}]}]}'
+disk_json="$(disk_class "$multi")"
+python -c 'import json,sys; d=json.loads(sys.argv[1]); assert d["class"] == "mounted", d; assert "montado: MIS_DATOS" in d["tooltip"], d' "$disk_json" ||
+  fail "disk-status pisó la etiqueta de la partición montada con otra (H3): $disk_json"
+
+empty_usb='{"blockdevices":[{"name":"/dev/sdt","type":"disk","tran":"usb","rm":true,"model":"Vacio","fstype":null,"children":[]}]}'
+disk_json="$(disk_class "$empty_usb")"
+python -c 'import json,sys; d=json.loads(sys.argv[1]); assert d["class"] == "connected", d; assert "Vacio" in d["tooltip"], d' "$disk_json" ||
+  fail "disk-status dejó de mostrar un pendrive sin sistema de archivos"
+
+for broken in fail garbage; do
+  disk_json="$(
+    export BROKEN="$broken"
+    lsblk() { [ "$BROKEN" = garbage ] && printf 'no es json\n'; [ "$BROKEN" = garbage ]; }
+    export -f lsblk
+    bash "$ROOT_DIR/home/.local/bin/disk-status"
+  )" || fail "disk-status terminó con error si lsblk falla ($broken)"
+  python -c 'import json,sys; d=json.loads(sys.argv[1]); assert d["class"] == "idle", d' "$disk_json" ||
+    fail "disk-status no devolvió JSON válido si lsblk falla ($broken): $disk_json"
+done
+
+luks_whole='{"blockdevices":[{"name":"/dev/sdu","type":"disk","tran":"usb","rm":true,"fstype":"crypto_LUKS","label":null,"children":[{"name":"/dev/mapper/luks-u","type":"crypt","fstype":"ext4","label":"Cifrado","mountpoint":null}]}]}'
+menu="$(disk_menu "$luks_whole")"
+grep -Fq 'Bloquear |' <<< "$menu" || fail "disk-manager ocultó un disco cifrado sin particiones (H3): $menu"
+grep -Fq 'Montar | Cifrado' <<< "$menu" || fail "disk-manager no ofrece montar el contenido de un disco cifrado sin particiones"
+ok "discos: ISO híbrida, varias particiones, lsblk que falla y LUKS sin particiones"
+
 python -c '
 import json
 import sys

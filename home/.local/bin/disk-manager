@@ -103,6 +103,13 @@ while IFS=$'\x1f' read -r NAME TYPE FSTYPE LABEL MOUNTPOINT PKNAME TRAN RM ROOT 
   # crypt: el contenido ya desbloqueado de un disco cifrado (/dev/mapper/...).
   case "$TYPE" in part|disk|crypt) ;; *) continue ;; esac
   [ -n "$FSTYPE" ] || continue
+  # ISO híbrida (un instalador grabado en un pendrive): el disco entero lleva la
+  # firma iso9660 y además tiene particiones; udisks solo monta las particiones.
+  # Un disco LUKS sin tabla de particiones sí se muestra: su hijo es el
+  # contenido desbloqueado (auditoría 2026-11-28, H3).
+  if [ "$TYPE" = disk ] && [ "$HAS_CHILDREN" = 1 ] && [ "$FSTYPE" != crypto_LUKS ]; then
+    continue
+  fi
 
   case "$MOUNTPOINT" in
     /|/boot|/boot/*|"[SWAP]") continue ;;
