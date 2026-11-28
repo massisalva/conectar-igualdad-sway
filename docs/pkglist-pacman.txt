@@ -79,6 +79,7 @@ qt6ct
 ripgrep
 rsync
 rtkit
+shellcheck
 slurp
 smartmontools
 starship
