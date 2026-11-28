@@ -612,3 +612,41 @@ Firmado: agy, revisión sobre el árbol de trabajo con H4 aplicado.
 - Pendiente: H5.3 (coincidencia por subcadena al enfocar), queda en «resto».
 - Copias previas: `backups/manual-20261128-h5/repo/`. Deshacer: copiar ese
   `waybar-music` a `home/.local/bin/` y a `~/.local/bin/`.
+
+---
+
+## Estado de H3 — aplicado el 2026-11-28 (con OK de Maxi)
+
+- `home/.local/bin/disk-manager`: saltea los nodos `disk` con hijos, salvo
+  `crypto_LUKS` (caso de la ISO híbrida).
+- `home/.local/bin/disk-status`:
+  - Mismo criterio, aplicado **solo** al buscar sistemas de archivos y no al
+    detectar que hay un disco conectado, como propuso agy: un pendrive sin
+    sistema de archivos sigue apareciendo como conectado.
+  - Separa el nombre del sistema de archivos montado (`mounted_label`) del
+    nombre para «conectado sin montar» (primera etiqueta o modelo): una
+    partición sin montar ya no pisa a la montada.
+  - Si `lsblk` falla o devuelve algo que no es JSON: estado `idle` y salida 0.
+    Antes: error de Python y salida 1, sin JSON.
+  - Sin filtro de `zram`/`loop` ni el punto 3 de H3 (descartados en la
+    devolución).
+- `tests/test-ui-scripts.sh`: ISO híbrida (menú y estado), disco con varias
+  particiones, pendrive sin sistema de archivos, `lsblk` que falla o devuelve
+  basura, y LUKS sin tabla de particiones (sigue ofreciendo «Bloquear» y montar
+  el contenido). Probado que fallan con los scripts anteriores.
+- Verificación: `tests/run-all.sh` OK. Con el pendrive de la ISO de Debian, Maxi
+  vio un solo «Montar | Debian 13.7.0…» y montó a la primera (journal 18:42:16,
+  «Mounted /dev/sdb1»; sin el error «not a mountable filesystem»). Lo expulsó a
+  las 18:42:19 («Powered off /dev/sdb»).
+- Copias previas: `backups/manual-20261128-h3/repo/`. Deshacer: copiar esos
+  `disk-status` y `disk-manager` a `home/.local/bin/` y a `~/.local/bin/`.
+
+## Pendiente nuevo — `pyradio.desktop` vuelve a diferir
+
+Después de abrir PyRadio para probar H5, `check.sh` volvió a marcar
+`~/.local/share/applications/pyradio.desktop` (`Icon=` con ruta absoluta en vez
+de `Icon=pyradio`). Es el mismo cambio que Codex revirtió esta mañana
+(`auditoria-sistema-2026-11-28.md`). **(Sin verificar)** que lo reescriba PyRadio
+al arrancar; si es así, revertirlo a mano no alcanza. A decidir: evitar que
+PyRadio lo reescriba (si tiene opción para eso), aceptar su versión en el repo,
+o que `check.sh` tolere esa línea.
