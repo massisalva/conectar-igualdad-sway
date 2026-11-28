@@ -96,7 +96,6 @@ tree
 ttf-dejavu
 ttf-jetbrains-mono-nerd
 tumbler
-udiskie
 udisks2
 unrar
 unzip

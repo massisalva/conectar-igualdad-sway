@@ -30,7 +30,7 @@ Revisión: e7b3146860e5e981a075b4b56facf8e1c2ae5abb.
 Se instaló sassc como dependencia del instalador. El tema y sus licencias
 están en `home/.local/share/themes/Qogir-Dark/`.
 
-GTK 3/4 y xsettingsd indican Qogir-Dark. También se aplicó la preferencia
+GTK 3/4 indican Qogir-Dark. También se aplicó la preferencia
 persistente de Wayland mediante:
 
 ```sh
@@ -50,7 +50,7 @@ gsettings anterior con `Adwaita-dark`.
 El usuario aclaró que quería cambiar los iconos, no la paleta. Se restauró
 Adwaita-dark y el CSS de Thunar Mocha desde el backup anterior. Qogir como
 tema GTK quedó inactivo y se retiró `home/.local/share/themes/Qogir-Dark/`.
-GTK 3/4, xsettingsd, qt6ct, Fuzzel y Mako usan iconos `Qogir-Dark` (con
+GTK 3/4, qt6ct, Fuzzel y Mako usan iconos `Qogir-Dark` (con
 `Papirus-Dark` como respaldo en Mako); Lexend y el cursor `Breeze_Light` se
 mantienen.
 

@@ -870,7 +870,6 @@ check_session_processes() {
     waybar.service \
     mako.service \
     sway-polkit-agent.service \
-    sway-udiskie.service \
     disk-notify.service \
     swayidle.service \
     sway-cliphist.service; do

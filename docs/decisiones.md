@@ -40,7 +40,10 @@ actual. Evitar rutas absolutas al usuario en archivos `.desktop`; usar binarios
 de `/usr/bin` cuando sea posible.
 
 `sway-session.target` representa la sesión gráfica y activa Waybar, Mako,
-swayidle, el agente polkit, udiskie y disk-notify como units de `systemd --user`.
+swayidle, el agente polkit y disk-notify como units de `systemd --user`.
+udiskie se retiró el 2026-11-28 (auditoría H4): con `--no-automount --no-notify`
+y sin bandeja no hacía nada; los discos los gestionan `disk-manager`
+(`udisksctl`) y `disk-notify`.
 Cada proceso obtiene reinicio y logs independientes. `sway-autostart` importa el
 entorno gráfico, inicia el target y lo detiene al recibir el evento de cierre de
 Sway.
@@ -162,7 +165,7 @@ global del usuario.
 ## Tema visual, cursores y aplicaciones Qt
 
 El entorno unifica el cursor `Breeze_Light` de tamaño 24 en Sway (`10-vars.conf`),
-GTK 3/4 (`settings.ini`), `xsettingsd/xsettingsd.conf` y el entorno de usuario
+GTK 3/4 (`settings.ini`) y el entorno de usuario
 (`environment.d/10-visual-theme.conf`). Allí también se define
 `ELECTRON_OZONE_PLATFORM_HINT=auto` para que aplicaciones Electron como
 1Password ejecuten directamente sobre Wayland nativo sin requerir Xwayland.
