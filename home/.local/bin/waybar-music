@@ -185,8 +185,23 @@ for line in sys.stdin:
     rows[pid] = (ppid, args)
     order.append(pid)
 
+def command_of(args):
+    # Comando sin ruta; si es un intérprete, el script que corre
+    # (python /usr/bin/pyradio -> pyradio).
+    words = args.split()
+    if not words:
+        return ""
+    words[0] = words[0].rsplit("/", 1)[-1]
+    if re.match(r"^(python[0-9.]*|sh|bash|dash)$", words[0]) and len(words) > 1:
+        words = words[1:]
+        words[0] = words[0].rsplit("/", 1)[-1]
+    return " ".join(words)
+
 def matches(args):
-    return any(t in args for t in targets)
+    # Desde el principio del comando y no en cualquier parte: «man ncmpcpp» o
+    # «rg ncmpcpp» no son ncmpcpp (auditoría 2026-11-28, H5.3).
+    cmd = command_of(args)
+    return any(cmd == t or cmd.startswith(t + " ") for t in targets)
 
 for pid in reversed(order):
     ppid, args = rows[pid]
@@ -223,11 +238,30 @@ focus_window_with_child_process() {
 
   swaymsg -t get_tree 2>/dev/null | python -c '
 import json
+import re
 import subprocess
 import sys
 
 targets = [arg for arg in sys.argv[1:] if arg]
 tree = json.load(sys.stdin)
+
+def command_of(args):
+    # Comando sin ruta; si es un intérprete, el script que corre
+    # (python /usr/bin/pyradio -> pyradio).
+    words = args.split()
+    if not words:
+        return ""
+    words[0] = words[0].rsplit("/", 1)[-1]
+    if re.match(r"^(python[0-9.]*|sh|bash|dash)$", words[0]) and len(words) > 1:
+        words = words[1:]
+        words[0] = words[0].rsplit("/", 1)[-1]
+    return " ".join(words)
+
+def matches(args):
+    # Desde el principio del comando y no en cualquier parte: «man ncmpcpp» o
+    # «rg ncmpcpp» no son ncmpcpp (auditoría 2026-11-28, H5.3).
+    cmd = command_of(args)
+    return any(cmd == t or cmd.startswith(t + " ") for t in targets)
 
 rows = {}
 children = {}
@@ -257,7 +291,7 @@ def has_descendant_process(root_pid):
         seen.add(pid)
 
         args = rows.get(pid, "")
-        if any(target in args for target in targets):
+        if matches(args):
             return True
 
         stack.extend(children.get(pid, []))

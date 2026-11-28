@@ -532,6 +532,30 @@ ok "waybar-music muestra y controla el mismo reproductor, e ignora mpv suelto"
 )
 ok "waybar-music enfoca la terminal que contiene al reproductor"
 
+# H5.3 (2026-11-28): se compara el comando, no cualquier parte de la línea.
+(
+  # shellcheck source=/dev/null
+  source <(sed -n '/^pid_for_child_process() {$/,/^}$/p' "$ROOT_DIR/home/.local/bin/waybar-music")
+  ps() {
+    printf '%s\n' \
+      '  500     1 sway' \
+      '  800   500 foot --app-id foot-term' \
+      '  801   800 fish' \
+      '  802   801 man ncmpcpp' \
+      '  810   500 foot --app-id foot-term' \
+      '  811   810 rg ncmpcpp' \
+      '  900   500 foot --app-id foot-music-pyradio -e pyradio-music' \
+      '  901   900 /usr/bin/python /usr/bin/pyradio --theme catppuccin-mocha'
+  }
+  ! pid_for_child_process ncmpcpp >/dev/null ||
+    fail "waybar-music tomó «man ncmpcpp» o «rg ncmpcpp» por el reproductor (H5.3)"
+  [ "$(pid_for_child_process pyradio)" = 900 ] ||
+    fail "waybar-music no reconoce pyradio corriendo con python (H5.3)"
+)
+grep -c 'if matches(args):' "$ROOT_DIR/home/.local/bin/waybar-music" | grep -qx 1 ||
+  fail "focus_window_with_child_process no usa la misma comparación (H5.3)"
+ok "waybar-music no confunde un comando que solo nombra al reproductor"
+
 (
   FOOT_CALLS="$TEST_ROOT/foot-calls"
   FLOAT_BIN="$TEST_ROOT/float-bin"
