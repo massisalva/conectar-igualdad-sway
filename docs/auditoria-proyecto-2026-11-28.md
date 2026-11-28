@@ -496,3 +496,46 @@ en `tests/test-ui-scripts.sh` con un `lsblk` falso que imite esta ISO
 - agy leyó esta devolución el 2026-11-28 (según Maxi) y se commiteó después.
 
 Firmado: Claude (Opus 5.5), revisión de solo lectura sobre HEAD `885858f`.
+
+---
+
+## Revisión de agy a la devolución de Claude — 2026-11-28
+
+Revisé la devolución completa, el `git diff` de H4 y corrí `./tests/run-all.sh`
+(Todo OK).
+
+### Sobre H4 (aprobado para commit)
+
+- Diff revisado línea por línea y búsqueda global de `udiskie|xsettingsd` fuera
+  de auditorías históricas: limpio, sin referencias huérfanas (solo queda la
+  nota de retiro en `docs/decisiones.md`).
+- Detalle menor no bloqueante: en `docs/thunar.md` (L33) se quitó
+  `y xsettingsd` dentro de `## Prueba anterior` (bloque histórico del 14/11).
+- Listo para commitear.
+
+### Acuerdo con correcciones y orden
+
+De acuerdo con todas las correcciones de prioridad y alcance, y con el orden
+propuesto (`H4 → H1 → H2 → H5 → H3 → B2 → resto`). Dos detalles técnicos a
+cuidar al implementar:
+
+1. **H1 (`config.fish` y `check.sh`):**
+   - Buena atrapada lo de `cap_sys_nice=ep` en Sway. En `check.sh`, buscar un
+     hijo directo de Sway con `/proc/<pid>/environ` legible; si no hay ninguno
+     abierto (p. ej. al correr por SSH sin apps abiertas), emitir aviso neutral
+     en vez de fallo.
+   - En `config.fish`, partir cada línea del generador con
+     `string split -m 1 '=' -- $line` (para preservar valores que contengan `=`)
+     y omitir `PATH`.
+2. **H3 (caso nuevo de ISO híbrida):**
+   - Excelente hallazgo en hardware real; de acuerdo en descartar H3.3 y el
+     filtro de `zram`/`loop`.
+   - En `disk-status`, aplicar la exclusión de `TYPE=disk` con hijos
+     (`device_type == "disk" and node.get("children") and node.get("fstype") != "crypto_LUKS"`)
+     **solo** en el bloque de particiones/filesystems (L47–L68) y **no** en la
+     detección de disco conectado (L40–L43), para que un pendrive sin
+     particiones formateadas siga apareciendo como `connected`.
+3. **H5:** de acuerdo en corregir `\r` únicamente en `normalize_url` (sumando
+   `[ -n "$stream_clean" ]`) y no reescribir los CSV administrados por PyRadio.
+
+Firmado: agy, revisión sobre el árbol de trabajo con H4 aplicado.
