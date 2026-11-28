@@ -38,6 +38,13 @@ run_or_notify() {
   fi
 }
 
+# Igual que los otros menús: sin fuzzel, avisar en vez de fallar en silencio
+# (auditoría 2026-11-28, B2).
+if ! command -v fuzzel >/dev/null 2>&1; then
+  notify_info "No encontré fuzzel"
+  exit 1
+fi
+
 choice="$(
   printf "󰌾  Bloquear\n󰒲  Suspender\n󰜉  Reiniciar\n󰐥  Apagar\n󰗼  Salir de Sway\n────────────\n󰜄  Cancelar\n" |
     fuzzel --dmenu --width=26 --lines=7 --prompt="󰐥 Energía: "
@@ -51,6 +58,9 @@ case "$choice" in
   "󰒲  Suspender")
     confirm "suspensión" || exit 0
     run_or_notify "No pude bloquear la sesión" ~/.local/bin/lock-screen
+    # Por si swayidle no corre: que no quede una suspensión por inactividad
+    # esperando para después de volver (auditoría 2026-11-28, H6).
+    ~/.local/bin/suspend-if-no-audio --cancel >/dev/null 2>&1 || true
     run_or_notify "No pude suspender el equipo" systemctl suspend
     ;;
 

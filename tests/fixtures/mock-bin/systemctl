@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# TEST_SYSTEMCTL_NO_USER_BUS=1 imita una consola sin bus de usuario (H6).
+if [ "${TEST_SYSTEMCTL_NO_USER_BUS:-0}" = 1 ] && [ "${1:-}" = --user ]; then
+  printf 'Failed to connect to user scope bus via local transport\n' >&2
+  exit 1
+fi
 if [ -n "${TEST_SYSTEMCTL_LOG:-}" ]; then
   printf '%s\n' "$*" >> "$TEST_SYSTEMCTL_LOG"
 fi

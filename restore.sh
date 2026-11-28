@@ -79,6 +79,14 @@ log() {
   printf '==> %s\n' "$*"
 }
 
+# Comandos de usuario que no se pudieron correr por falta de bus (H6).
+PENDING_USER=""
+# Carpeta temporal de install_sshd_config: si el script se corta a mitad de
+# camino, no queda huérfana en /tmp (auditoría 2026-11-28, B2).
+SSHD_SAVED=""
+cleanup_sshd_saved() { [ -z "$SSHD_SAVED" ] || sudo rm -rf -- "$SSHD_SAVED"; }
+trap cleanup_sshd_saved EXIT
+
 run() {
   if [ "$DRY_RUN" -eq 1 ]; then
     printf '+'
@@ -463,19 +471,41 @@ restore_user_files() {
     run chmod 600 "$HOME/.config/streamrip/config.toml"
   fi
 
+  # Sin bus de usuario (chroot, su, consola sin sesión) systemctl --user y
+  # gsettings fallan y, con set -e, cortaban la restauración antes del resumen
+  # y de la ruta de rollback. Se avisa y se sigue (auditoría 2026-11-28, H6).
+  local user_bus=1
+  if [ "$DRY_RUN" -eq 0 ] && ! systemctl --user show-environment >/dev/null 2>&1; then
+    user_bus=0
+  fi
+
   if [ -d "$source/.config/systemd/user" ] && command -v systemctl >/dev/null 2>&1; then
-    log "Recargando units de systemd de usuario"
-    run systemctl --user daemon-reload
-    if command -v mpd >/dev/null 2>&1; then
-      log "Habilitando e iniciando MPD"
-      run systemctl --user enable --now mpd.service
+    if [ "$user_bus" -eq 1 ]; then
+      log "Recargando units de systemd de usuario"
+      run systemctl --user daemon-reload
+      if command -v mpd >/dev/null 2>&1; then
+        log "Habilitando e iniciando MPD"
+        run systemctl --user enable --now mpd.service
+      fi
+    else
+      log "AVISO: sin bus de usuario; no recargo las units de systemd --user"
+      PENDING_USER+=$'\n  systemctl --user daemon-reload'
+      if command -v mpd >/dev/null 2>&1; then
+        PENDING_USER+=$'\n  systemctl --user enable --now mpd.service'
+      fi
     fi
   fi
 
   if command -v gsettings >/dev/null 2>&1; then
-    log "Aplicando preferencias GTK/Wayland (gsettings)"
-    run gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark
-    run gsettings set org.gnome.desktop.interface icon-theme Qogir-Dark
+    if [ "$user_bus" -eq 1 ]; then
+      log "Aplicando preferencias GTK/Wayland (gsettings)"
+      run gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark
+      run gsettings set org.gnome.desktop.interface icon-theme Qogir-Dark
+    else
+      log "AVISO: sin bus de usuario; no aplico las preferencias de gsettings"
+      PENDING_USER+=$'\n  gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark'
+      PENDING_USER+=$'\n  gsettings set org.gnome.desktop.interface icon-theme Qogir-Dark'
+    fi
   fi
 
   if [ "$PRUNE" -eq 1 ]; then
@@ -593,6 +623,7 @@ install_sshd_config() {
   # con --no-backup. Un archivo inválido que queda instalado no se nota hasta el
   # próximo reinicio de sshd, y ahí se pierde el acceso por SSH.
   [ "$DRY_RUN" -eq 1 ] || saved="$(sudo mktemp -d)"
+  SSHD_SAVED="$saved"
   while IFS='|' read -r group kind source target mode; do
     file="$ROOT_DIR/$source"
     name="$(basename "$target")"
@@ -615,10 +646,12 @@ install_sshd_config() {
       fi
     done
     sudo rm -rf -- "$saved"
+    SSHD_SAVED=""
     log "No se recargó sshd. Revisá $dir antes de volver a intentar."
     return 1
   fi
   [ -z "$saved" ] || sudo rm -rf -- "$saved"
+  SSHD_SAVED=""
   run sudo systemctl reload sshd.service
 }
 
@@ -826,6 +859,9 @@ if [ -n "$BACKUP_DIR" ]; then
   else
     log "Backup disponible en: $BACKUP_DIR"
   fi
+fi
+if [ -n "$PENDING_USER" ]; then
+  log "Quedó pendiente; correlo dentro de la sesión gráfica:$PENDING_USER"
 fi
 log "Restauración finalizada"
 if [ "$BACKUP_ENABLED" -eq 1 ] && [ -n "$BACKUP_DIR" ] && [ "$DRY_RUN" -eq 0 ]; then

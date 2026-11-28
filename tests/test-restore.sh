@@ -362,4 +362,21 @@ in_manifest "$perm_home/.config/streamrip/config.toml" || fail "no respaldó con
 [ "$(stat -c '%a' "$perm_home/.config/streamrip/config.toml")" = 600 ] || fail "no cerró los permisos de config.toml"
 ok "permisos ya correctos no se respaldan; los abiertos se respaldan y se cierran"
 
+# H6 (2026-11-28): sin bus de usuario, restore.sh termina, avisa lo pendiente
+# y muestra la ruta de rollback.
+nobus_home="$TEST_ROOT/nobus-home"
+mkdir -p "$nobus_home"
+if ! nobus_out="$(HOME="$nobus_home" PATH="$MOCK_BIN:$PATH" \
+    RESTORE_BACKUP_ROOT="$TEST_ROOT/nobus-backups" TEST_SYSTEMCTL_NO_USER_BUS=1 \
+    "$ROOT_DIR/restore.sh" --no-yazi -y 2>&1)"; then
+  fail "restore.sh abortó sin bus de usuario (H6)"
+fi
+grep -Fq 'systemctl --user enable --now mpd.service' <<< "$nobus_out" ||
+  fail "restore.sh no avisó qué quedó pendiente sin bus de usuario (H6)"
+grep -Fq 'gsettings set org.gnome.desktop.interface gtk-theme' <<< "$nobus_out" ||
+  fail "restore.sh no avisó que gsettings quedó pendiente (H6)"
+grep -Fq 'Para volver atrás los archivos' <<< "$nobus_out" ||
+  fail "restore.sh no mostró la ruta de rollback sin bus de usuario (H6)"
+ok "restore.sh termina y avisa lo pendiente aunque no haya bus de usuario"
+
 printf 'Pruebas de restore: OK\n'

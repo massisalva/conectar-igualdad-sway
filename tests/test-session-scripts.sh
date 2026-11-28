@@ -330,3 +330,16 @@ if [ -x /usr/bin/fish ] && [ -x "$gen" ]; then
 else
   printf 'SKIP fish o el generador de systemd no están instalados (H1)\n'
 fi
+
+# H6 (2026-11-28): lock-screen no lanza un segundo swaylock.
+h6bin="$TEST_ROOT/h6bin"
+mkdir -p "$h6bin"
+printf '#!/bin/sh\necho swaylock >> "$TEST_LOG"\n' > "$h6bin/swaylock"
+printf '#!/bin/sh\nexit "${H6_PGREP:-1}"\n' > "$h6bin/pgrep"
+chmod +x "$h6bin/swaylock" "$h6bin/pgrep"
+: > "$TEST_LOG"
+H6_PGREP=0 PATH="$h6bin:$PATH" bash "$ROOT_DIR/home/.local/bin/lock-screen"
+! grep -q swaylock "$TEST_LOG" || fail "lock-screen lanzó un segundo swaylock (H6)"
+H6_PGREP=1 PATH="$h6bin:$PATH" bash "$ROOT_DIR/home/.local/bin/lock-screen"
+grep -q swaylock "$TEST_LOG" || fail "lock-screen no bloqueó con la pantalla libre"
+printf 'OK lock-screen no lanza un segundo swaylock\n'

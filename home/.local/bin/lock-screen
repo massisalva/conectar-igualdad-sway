@@ -1,2 +1,6 @@
 #!/usr/bin/env bash
+# Si ya hay un swaylock, no lanzar otro. Pasa al suspender desde power-menu
+# (bloquea y después before-sleep vuelve a bloquear) y cuando la suspensión de
+# los 30 min llega con la pantalla ya bloqueada (auditoría 2026-11-28, H6).
+pgrep -u "$(id -u)" -x swaylock >/dev/null 2>&1 && exit 0
 exec swaylock -f -C "$HOME/.config/swaylock/config"
