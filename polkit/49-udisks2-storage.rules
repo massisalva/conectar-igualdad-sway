@@ -1,3 +1,8 @@
+// Montar y expulsar discos sin contraseña, solo sentado frente al equipo:
+// subject.local deja afuera las sesiones SSH, que logind marca activas
+// (auditoría 2026-11-28, H2).
+// filesystem-mount-system: para discos que udisks considera «de sistema»
+// (no removibles); se conserva por si algún disco externo cae en ese grupo.
 polkit.addRule(function(action, subject) {
   var allowed = [
     "org.freedesktop.udisks2.filesystem-mount",
@@ -9,7 +14,8 @@ polkit.addRule(function(action, subject) {
 
   if (allowed.indexOf(action.id) >= 0 &&
       subject.isInGroup("storage") &&
-      subject.active) {
+      subject.active &&
+      subject.local) {
     return polkit.Result.YES;
   }
 });

@@ -142,4 +142,12 @@ grep -Fq "WARNS=$(system_files bootloader | wc -l | awk -v p="$(system_files pol
   fail "check no dio exactamente un aviso por archivo ilegible"
 printf '[OK] permisos: sin chequear los de vfat y un solo aviso por archivo ilegible\n'
 
+# H2 (2026-11-28): las reglas que autorizan sin contraseña exigen sesión local;
+# sin subject.local, una sesión SSH (activa para logind) también pasaría.
+for rule in "$ROOT_DIR"/polkit/*.rules; do
+  grep -q 'polkit.Result.YES' "$rule" || continue
+  grep -q 'subject\.local' "$rule" || fail "polkit: $(basename "$rule") autoriza sin exigir sesión local (H2)"
+done
+printf '[OK] polkit: las reglas sin contraseña exigen sesión local\n'
+
 printf 'Pruebas del inventario: OK\n'
