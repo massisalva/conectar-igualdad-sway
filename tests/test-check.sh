@@ -163,4 +163,25 @@ grep -Fq '[FAIL] no puedo verificar upower.service por permisos del entorno' <<<
 grep -Fq '[FAIL] no puedo verificar upower.service por permisos del entorno' <<< "$(power_case 'Operation not permitted' inactive 1)" || fail_test "--system aceptó upower sin permisos en is-enabled"
 printf '[OK] check controla que UPower actúe con batería crítica\n'
 
+# PyRadio reescribe Icon= en su .desktop: check.sh lo tolera solo ahí y solo
+# en esa línea (auditoría 2026-11-28).
+(
+  source "$ROOT_DIR/check.sh"
+  d="$(mktemp -d)"
+  trap 'rm -rf "$d"' EXIT
+  mkdir -p "$d/repo" "$d/vivo"
+  printf '[Desktop Entry]\nName=PyRadio\nIcon=pyradio\n' > "$d/repo/pyradio.desktop"
+  printf '[Desktop Entry]\nName=PyRadio\nIcon=/home/x/.local/share/pyradio/pyradio.png\n' > "$d/vivo/pyradio.desktop"
+  grep -q '^\[OK\]' <<< "$(check_same_file "$d/repo/pyradio.desktop" "$d/vivo/pyradio.desktop")" ||
+    fail_test "check marcó pyradio.desktop por la línea Icon= que reescribe PyRadio"
+  printf '[Desktop Entry]\nName=Otra\nIcon=pyradio\n' > "$d/vivo/pyradio.desktop"
+  grep -q 'difiere de repo' <<< "$(check_same_file "$d/repo/pyradio.desktop" "$d/vivo/pyradio.desktop")" ||
+    fail_test "check toleró en pyradio.desktop un cambio que no es Icon="
+  cp "$d/repo/pyradio.desktop" "$d/repo/otro.desktop"
+  printf '[Desktop Entry]\nName=PyRadio\nIcon=otra\n' > "$d/vivo/otro.desktop"
+  grep -q 'difiere de repo' <<< "$(check_same_file "$d/repo/otro.desktop" "$d/vivo/otro.desktop")" ||
+    fail_test "check toleró Icon= en un .desktop que no es el de PyRadio"
+)
+printf '[OK] check tolera solo el Icon= que PyRadio reescribe en su .desktop\n'
+
 printf 'Pruebas de check: OK\n'

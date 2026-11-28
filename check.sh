@@ -127,6 +127,11 @@ check_same_file() {
     report "$severity" "falta activo: $active_file"
   elif cmp -s "$repo_file" "$active_file"; then
     ok "coincide: $active_file"
+  elif [ "${active_file##*/}" = pyradio.desktop ] &&
+       cmp -s <(grep -v '^Icon=' "$repo_file") <(grep -v '^Icon=' "$active_file"); then
+    # PyRadio 0.9.3 reescribe Icon= al arrancar (xdg.py, _update_desktop_file),
+    # aunque la config diga xdg_compliant = True (auditoría 2026-11-28).
+    ok "coincide: $active_file (salvo Icon=, que PyRadio reescribe al arrancar)"
   else
     report "$severity" "difiere de repo: $active_file"
   fi
@@ -501,11 +506,17 @@ check_samba() {
     report "$severity" "credenciales de Samba con permisos $perms (esperado root 600)"
   fi
 
-  if systemctl is-enabled --quiet home-massisalva-Compartido.automount 2>/dev/null \
-     && systemctl is-active --quiet home-massisalva-Compartido.automount 2>/dev/null; then
+  # Sin acceso al bus del sistema no se sabe: no es lo mismo que «apagado»
+  # (como check_power; auditoría 2026-11-28, B1).
+  local enabled active
+  enabled="$(systemctl is-enabled home-massisalva-Compartido.automount 2>&1 || true)"
+  active="$(systemctl is-active home-massisalva-Compartido.automount 2>&1 || true)"
+  if printf '%s\n%s\n' "$enabled" "$active" | grep -Eq 'Operation not permitted|Failed to connect to system scope bus'; then
+    report "$severity" "no puedo verificar el automount de ~/Compartido por permisos del entorno"
+  elif [ "$enabled" = enabled ] && [ "$active" = active ]; then
     ok "automount de ~/Compartido habilitado y activo"
   else
-    report "$severity" "automount de ~/Compartido no está habilitado/activo"
+    report "$severity" "automount de ~/Compartido no está habilitado/activo (${enabled:-?}/${active:-?})"
   fi
 }
 
@@ -761,7 +772,8 @@ check_streamrip() {
 
 check_bash_scripts() {
   local script
-  for script in "$ROOT_DIR"/home/.local/bin/* "$ROOT_DIR"/restore.sh "$ROOT_DIR"/check.sh "$ROOT_DIR"/tests/test-*.sh; do
+  for script in "$ROOT_DIR"/home/.local/bin/* "$ROOT_DIR"/restore.sh "$ROOT_DIR"/check.sh \
+      "$ROOT_DIR"/lib/*.sh "$ROOT_DIR"/tests/test-*.sh "$ROOT_DIR"/tests/run-all.sh; do
     [ -f "$script" ] || continue
     if bash -n "$script"; then
       ok "bash -n: $script"
@@ -808,8 +820,9 @@ check_session_config() {
   fi
 
   local script
-  for script in waybar-battery disk-status; do
-    if "$ROOT_DIR/home/.local/bin/$script" | python -c 'import json, sys; json.load(sys.stdin)'; then
+  for script in waybar-battery disk-status waybar-capslock "notification-mode --status"; do
+    # shellcheck disable=SC2086  # "notification-mode --status" va separado a propósito
+    if "$ROOT_DIR/home/.local/bin/"$script | python -c 'import json, sys; json.load(sys.stdin)'; then
       ok "salida JSON válida: $script"
     else
       fail "salida JSON inválida: $script"
@@ -970,15 +983,15 @@ check_managed_bin_extras() {
 }
 
 check_project_tests() {
-  local test
-  for test in "$ROOT_DIR"/tests/test-*.sh; do
-    [ -f "$test" ] || continue
-    if "$test" >/dev/null; then
-      ok "prueba automatizada: $(basename "$test")"
-    else
-      fail "falló prueba automatizada: $(basename "$test")"
-    fi
-  done
+  # run-all.sh suma a las pruebas la sintaxis Bash, el TOML y ShellCheck: así
+  # check.sh no repite la lista (auditoría 2026-11-28, B1).
+  local out
+  if out="$("$ROOT_DIR/tests/run-all.sh" 2>&1)"; then
+    ok "pruebas del proyecto (tests/run-all.sh)"
+  else
+    fail "fallaron pruebas del proyecto (tests/run-all.sh):"
+    printf '%s\n' "$out" | grep -E '^\[FAIL\]' | sed 's/^/       /' || true
+  fi
 }
 
 check_system_health() {
