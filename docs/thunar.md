@@ -30,7 +30,7 @@ Revisión: e7b3146860e5e981a075b4b56facf8e1c2ae5abb.
 Se instaló sassc como dependencia del instalador. El tema y sus licencias
 están en `home/.local/share/themes/Qogir-Dark/`.
 
-GTK 3/4 indican Qogir-Dark. También se aplicó la preferencia
+GTK 3/4 y xsettingsd indican Qogir-Dark. También se aplicó la preferencia
 persistente de Wayland mediante:
 
 ```sh
