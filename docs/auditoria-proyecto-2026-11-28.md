@@ -667,7 +667,7 @@ o que `check.sh` tolere esa línea.
   `sway -C` no sirve por SSH (intenta abrir la sesión gráfica).
 - Copias previas: `backups/manual-20261128-b2/` (`repo/` y `live/`).
 
-## Qué queda de esta auditoría
+## Qué quedaba de esta auditoría (resuelto más abajo)
 
 - **Resto, prioridad baja:** H5.3 (subcadena al enfocar), H6.1 (`restore.sh`
   sin bus), H6.2 (guardia de `swaylock`), B1 (lagunas de `check.sh`) y lo demás
@@ -675,3 +675,62 @@ o que `check.sh` tolere esa línea.
   `fuzzel` en `power-menu`, `tran` sin uso en `disk-notify`, rotación de logs,
   `--power` en `decisiones.md`, wrapper de `pyradio.desktop`).
 - **Pendiente nuevo:** `pyradio.desktop` (ver arriba).
+
+---
+
+## Estado del resto — aplicado el 2026-11-28 (con OK de Maxi)
+
+Cada test nuevo se probó contra el código anterior y falla (salvo donde se
+indica verificación manual). `tests/run-all.sh` OK; `check.sh` 0 fallos.
+
+- **H5.3** (`waybar-music`): `pid_for_child_process` y
+  `focus_window_with_child_process` comparan el comando desde el principio
+  (sin ruta; si es un intérprete, el script: `python /usr/bin/pyradio` →
+  `pyradio`), no una subcadena de toda la línea. Sigue aceptando objetivos de
+  varias palabras (`mpv --no-video`). Test: `man ncmpcpp` y `rg ncmpcpp` no
+  cuentan; pyradio con python sí.
+- **H6.1** (`restore.sh`): sin bus de usuario (`systemctl --user
+  show-environment` falla) no corre `systemctl --user` ni `gsettings`, avisa y
+  al final lista los comandos pendientes; ya no aborta antes del rollback.
+  Test con `TEST_SYSTEMCTL_NO_USER_BUS=1` en los comandos falsos.
+- **H6.2**: `lock-screen` sale si ya hay un `swaylock` del usuario;
+  `power-menu` cancela la espera de `suspend-if-no-audio` antes de suspender.
+  Test con `pgrep` y `swaylock` falsos.
+- **B1** (`check.sh`): `check_samba` distingue «sin permisos» de «apagado»
+  (como `check_power`); `check_bash_scripts` suma `lib/*.sh` y
+  `tests/run-all.sh`; se valida el JSON de `waybar-capslock` y
+  `notification-mode --status`; `check_project_tests` llama a
+  `tests/run-all.sh` (respuesta a la pregunta 4: ningún test llama a
+  `check_project_tests`, así que no hay recursión). Verificado en vivo.
+- **B2, resto**:
+  - `streamrip-menu`: `curl --proto =https --proto-redir =https`, barra final
+    opcional e idioma con región (`es-419`). streamrip acepta URLs con o sin
+    idioma (`streamrip/rip/parse_url.py`). Verificado a mano con 6 URLs.
+  - `screenshot-menu`: `${XDG_PICTURES_DIR:-$HOME/Imágenes}/Capturas`, y la
+    carpeta se crea solo al guardar. Verificado a mano con comandos falsos.
+  - `restore.sh` (`install_sshd_config`): la carpeta temporal se borra con un
+    `trap EXIT` si el script se corta. Los tests de sshd siguen pasando.
+  - `power-menu`: avisa si falta `fuzzel`.
+  - `disk-notify`: se quitó `tran`, que no se usaba.
+  - `sway-autostart` y `start-idle`: pasadas las 2000 líneas, el log queda en
+    las últimas 500. Hoy no hacía falta (457 líneas en meses), pero es barato.
+    Verificado a mano.
+  - `docs/decisiones.md`: suma `--power`.
+  - **Descartado:** cambiar `pyradio.desktop` para que use `pyradio-music`. El
+    lanzador ya pasa las mismas opciones y `docs/decisiones.md` pide no usar
+    rutas absolutas del usuario en los `.desktop`.
+- **`pyradio.desktop`**: PyRadio 0.9.3.11.31 reescribe `Icon=` al arrancar
+  (`pyradio/xdg.py`, `_update_desktop_file`). Lo activa
+  `need_to_fix_desktop_file_icon`, que se enciende al leer la config de
+  fábrica (`xdg_compliant` en falso) **antes** de la del usuario, así que
+  `xdg_compliant = True` en `~/.config/pyradio/config` no lo evita. Se eligió
+  que `check.sh` tolere solo esa línea y solo en ese archivo, y no aceptar la
+  ruta absoluta en el repo (choca con `decisiones.md`). Test en
+  `tests/test-check.sh`.
+- Instalación en el equipo: los 8 scripts se copiaron con renombrado (sin
+  pisar en el lugar `disk-notify`, que estaba corriendo). Waybar,
+  `disk-notify` y swayidle siguen activos, sin unidades fallidas.
+  `sway-autostart` y `start-idle` toman el cambio en la próxima sesión.
+- Copias previas: `backups/manual-20261128-resto/` (`repo/` y `live/`).
+
+**Con esto queda cerrada la auditoría 2026-11-28: no quedan puntos abiertos.**
