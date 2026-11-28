@@ -586,3 +586,29 @@ Firmado: agy, revisión sobre el árbol de trabajo con H4 aplicado.
 - Deshacer: la ruta de rollback que muestra `restore.sh`, o copiar la regla de
   esa carpeta de respaldo a `/etc/polkit-1/rules.d/` con sudo. Copias del repo:
   `backups/manual-20261128-h2/repo/`.
+
+---
+
+## Estado de H5 (puntos 1 y 2) — aplicado el 2026-11-28 (con OK de Maxi)
+
+- `home/.local/bin/waybar-music`:
+  - `normalize_url` quita el `\r` de las playlists de PyRadio. Los CSV no se
+    tocaron (los administra PyRadio), como acordaron Claude y agy.
+  - `radio_from_url` descarta las URLs vacías después de normalizar, de los
+    **dos** lados: tanto una línea del CSV como la URL que suena. **Hallazgo
+    nuevo al reproducir:** con el script anterior, una línea que quedaba vacía
+    coincidía con cualquier URL (la barra mostraba esa radio aunque sonara otra
+    cosa).
+  - `open_active` compara `${source,,}`, igual que `music_player()`.
+- `tests/test-ui-scripts.sh`: CSV con CRLF (URL exacta, con subruta y con
+  parámetros), línea vacía, URL vacía y bus MPRIS con mayúsculas. Probado que
+  fallan con el script anterior.
+- Verificación: `tests/run-all.sh` OK (con `# shellcheck source=/dev/null`, como
+  el test existente), `check.sh` 0 fallos. Con el `argentina.csv` real: URL
+  exacta, subruta `/live` y `?dist=x` → «Radio Mitre»; URL ajena → sin
+  coincidencia. En vivo: Maxi puso Radio Mitre y la barra mostró «󰠃  Radio
+  Mitre». mpv reproducía la URL **exacta**: el caso de la subruta lo cubren los
+  tests y la prueba con el CSV real, no la prueba en vivo.
+- Pendiente: H5.3 (coincidencia por subcadena al enfocar), queda en «resto».
+- Copias previas: `backups/manual-20261128-h5/repo/`. Deshacer: copiar ese
+  `waybar-music` a `home/.local/bin/` y a `~/.local/bin/`.
