@@ -38,8 +38,11 @@ corresponde a la prueba del selector de fondos con Sway aislado.
 - **Fondo nuevo versionado:** `wallpaper-arch-mocha-sharp-pr.png` (`5a409cd`).
   El predeterminado no cambió.
 - **Limpieza, unos 3,9 GB:** `agy.1796568628655197916.old` (sin procesos que lo
-  usaran), la caché de `yay` y la de `npm` (`npm cache clean --force`). La base
-  de versiones de paquetes `-git` de `yay` se regeneró con `yay -Y --gendb`.
+  usaran), la caché de `yay` y la de `npm` (`npm cache clean --force`). Con la
+  caché de `yay` se fue `vcs.json`, donde sigue las versiones de los paquetes
+  `-git`; `yay -Y --gendb` no lo volvió a crear. Solo lo usa `yay --devel`, que
+  está apagado (`devel: false`), y el único paquete `-git` es
+  `lexend-fonts-git`: las actualizaciones normales no cambian.
 - **Permisos de `~/Música`:** 648 archivos estaban en 777. Se aplicó
   `chmod -R go-w ~/Música`; MPD sigue leyendo la biblioteca. Los permisos
   anteriores quedaron en `backups/manual-20261211-musica/permisos-antes.tsv`,
