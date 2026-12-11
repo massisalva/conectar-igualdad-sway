@@ -237,7 +237,7 @@ battery_at 8 Discharging
 battery_at 4 Discharging
 battery_at 3 Discharging
 [ "$(grep -c 'Batería crítica' "$TEST_LOG")" = 1 ] || fail "el aviso del 5 % no salió una sola vez"
-grep 'Batería crítica' "$TEST_LOG" | grep -q -- '-u critical' || fail "el aviso del 5 % no es crítico"
+grep -q -- '-u critical' < <(grep 'Batería crítica' "$TEST_LOG") || fail "el aviso del 5 % no es crítico"
 battery_at 9 Discharging
 [ "$(grep -c 'Batería baja' "$TEST_LOG")" = 1 ] || fail "volvió a avisar el 10 % después del 5 %"
 battery_at 20 Charging

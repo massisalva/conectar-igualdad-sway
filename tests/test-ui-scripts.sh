@@ -552,7 +552,7 @@ ok "waybar-music enfoca la terminal que contiene al reproductor"
   [ "$(pid_for_child_process pyradio)" = 900 ] ||
     fail "waybar-music no reconoce pyradio corriendo con python (H5.3)"
 )
-grep -c 'if matches(args):' "$ROOT_DIR/home/.local/bin/waybar-music" | grep -qx 1 ||
+[ "$(grep -c 'if matches(args):' "$ROOT_DIR/home/.local/bin/waybar-music")" = 1 ] ||
   fail "focus_window_with_child_process no usa la misma comparación (H5.3)"
 ok "waybar-music no confunde un comando que solo nombra al reproductor"
 
@@ -802,7 +802,7 @@ ok "capturas: sin fuzzel, avisan y salen con error"
   grep -Fxq -- '-RTMIN+9 -x waybar' "$PKILL_LOG" || fail "notification-mode no le avisa a Waybar"
 )
 WAYBAR_CONFIG="$ROOT_DIR/home/.config/waybar/config.jsonc"
-grep -A8 '"custom/dnd": {' "$WAYBAR_CONFIG" | grep -q '"signal": 9,' || fail "Waybar no escucha la señal de No molestar"
+grep -q '"signal": 9,' < <(grep -A8 '"custom/dnd": {' "$WAYBAR_CONFIG") || fail "Waybar no escucha la señal de No molestar"
 [ "$(grep -o '"signal": [0-9]*' "$WAYBAR_CONFIG" | sort | uniq -d)" = "" ] || fail "Waybar: dos módulos con la misma señal"
 ok "Waybar muestra No molestar al instante"
 
@@ -828,7 +828,7 @@ dnd_line="$(grep -nx '\[mode=do-not-disturb\]' "$MAKO" | cut -d: -f1 || true)"
 urgent_line="$(grep -nx '\[mode=do-not-disturb urgency=high\]' "$MAKO" | cut -d: -f1 || true)"
 [ -n "$dnd_line" ] && [ -n "$urgent_line" ] || fail "mako: faltan las secciones de No molestar"
 [ "$urgent_line" -gt "$dnd_line" ] || fail "mako: la excepción urgente tiene que ir después de No molestar"
-sed -n "$((urgent_line + 1))p" "$MAKO" | grep -qx 'invisible=0' || fail "mako: lo urgente sigue invisible con No molestar"
+grep -qx 'invisible=0' < <(sed -n "$((urgent_line + 1))p" "$MAKO") || fail "mako: lo urgente sigue invisible con No molestar"
 ok "mako: No molestar deja ver las notificaciones urgentes"
 
 # B2 (2026-11-20): toda ventana con app-id propio tiene su regla en Sway.

@@ -363,7 +363,7 @@ check_nftables() {
       return
     fi
 
-    if printf '%s\n' "$enabled_output" | grep -Eq 'Operation not permitted|Failed to connect to system scope bus'; then
+    if grep -Eq 'Operation not permitted|Failed to connect to system scope bus' <<<"$enabled_output"; then
       report "$severity" "no puedo verificar nftables por permisos del entorno"
       return
     fi
@@ -397,7 +397,7 @@ check_nftables() {
 
   local pattern label
   while IFS='|' read -r pattern label; do
-    if printf '%s\n' "$ruleset" | grep -Eq "$pattern"; then
+    if grep -Eq "$pattern" <<<"$ruleset"; then
       ok "nftables vivo: $label"
     else
       report "$severity" "nftables vivo no confirma: $label"
@@ -426,7 +426,7 @@ check_iwd() {
     output="$(systemctl is-enabled "$service" 2>&1)"
     if [ "$output" = "enabled" ]; then
       ok "$service habilitado"
-    elif printf '%s\n' "$output" | grep -Eq 'Operation not permitted|Failed to connect to system scope bus'; then
+    elif grep -Eq 'Operation not permitted|Failed to connect to system scope bus' <<<"$output"; then
       report "$severity" "no puedo verificar $service por permisos del entorno"
     else
       report "$severity" "$service no está habilitado"
@@ -474,12 +474,12 @@ check_power() {
   enabled="$(systemctl is-enabled upower.service 2>&1 || true)"
   # Sin acceso al bus del sistema no se sabe: no es lo mismo que «apagado».
   # is-enabled puede leer enlaces en disco y pasar; is-active sí consulta el bus.
-  if printf '%s\n' "$enabled" | grep -Eq 'Operation not permitted|Failed to connect to system scope bus'; then
+  if grep -Eq 'Operation not permitted|Failed to connect to system scope bus' <<<"$enabled"; then
     report "$severity" "no puedo verificar upower.service por permisos del entorno"
     return
   fi
   active="$(systemctl is-active upower.service 2>&1 || true)"
-  if printf '%s\n' "$active" | grep -Eq 'Operation not permitted|Failed to connect to system scope bus'; then
+  if grep -Eq 'Operation not permitted|Failed to connect to system scope bus' <<<"$active"; then
     report "$severity" "no puedo verificar upower.service por permisos del entorno"
     return
   fi
@@ -511,7 +511,7 @@ check_samba() {
   local enabled active
   enabled="$(systemctl is-enabled home-massisalva-Compartido.automount 2>&1 || true)"
   active="$(systemctl is-active home-massisalva-Compartido.automount 2>&1 || true)"
-  if printf '%s\n%s\n' "$enabled" "$active" | grep -Eq 'Operation not permitted|Failed to connect to system scope bus'; then
+  if grep -Eq 'Operation not permitted|Failed to connect to system scope bus' <<<"$enabled"$'\n'"$active"; then
     report "$severity" "no puedo verificar el automount de ~/Compartido por permisos del entorno"
   elif [ "$enabled" = enabled ] && [ "$active" = active ]; then
     ok "automount de ~/Compartido habilitado y activo"
@@ -554,7 +554,7 @@ check_zram() {
 
   if [ -r /sys/block/zram0/comp_algorithm ]; then
     comp_algorithm="$(tr '\n' ' ' < /sys/block/zram0/comp_algorithm)"
-    if printf '%s\n' "$comp_algorithm" | grep -Eq '(^|[[:space:]])\[zstd\]([[:space:]]|$)'; then
+    if grep -Eq '(^|[[:space:]])\[zstd\]([[:space:]]|$)' <<<"$comp_algorithm"; then
       ok "/dev/zram0 usa compresión zstd"
     else
       report "$severity" "/dev/zram0 no tiene zstd seleccionado: ${comp_algorithm:-desconocido}"
@@ -632,7 +632,7 @@ check_trash() {
     ok "papelera XDG escribible"
   elif [ -O "$base/files" ] && [ -O "$base/info" ] && [ -w "$base/files" ] && [ -w "$base/info" ]; then
     warn "no puedo verificar escritura de papelera por permisos del entorno"
-  elif printf '%s\n' "$output" | grep -Eq 'Read-only file system|Operation not permitted'; then
+  elif grep -Eq 'Read-only file system|Operation not permitted' <<<"$output"; then
     warn "no puedo verificar escritura de papelera por permisos del entorno"
   else
     fail "papelera XDG no escribible"
@@ -670,7 +670,7 @@ check_yazi() {
     packages="$(ya pkg list 2>/dev/null || true)"
     local item
     for item in full-border smart-enter smart-filter git mount chmod catppuccin-mocha; do
-      if printf '%s\n' "$packages" | grep -q "$item"; then
+      if grep -q "$item" <<<"$packages"; then
         ok "Yazi paquete instalado: $item"
       else
         fail "falta paquete Yazi: $item"
@@ -707,7 +707,7 @@ check_mpd_ncmpcpp() {
 
   if output="$(systemctl --user is-active mpd.service 2>&1)"; then
     ok "MPD activo"
-  elif printf '%s\n' "$output" | grep -Eq 'Operation not permitted|Failed to connect to user scope bus'; then
+  elif grep -Eq 'Operation not permitted|Failed to connect to user scope bus' <<<"$output"; then
     warn "no puedo verificar MPD activo por permisos del entorno"
   else
     fail "MPD no está activo"
@@ -715,7 +715,7 @@ check_mpd_ncmpcpp() {
 
   if output="$(systemctl --user is-enabled mpd.service 2>&1)"; then
     ok "MPD habilitado"
-  elif printf '%s\n' "$output" | grep -Eq 'Operation not permitted|Failed to connect to user scope bus'; then
+  elif grep -Eq 'Operation not permitted|Failed to connect to user scope bus' <<<"$output"; then
     warn "no puedo verificar si MPD está habilitado por permisos del entorno"
   else
     warn "MPD no está habilitado al inicio de sesión"
@@ -723,7 +723,7 @@ check_mpd_ncmpcpp() {
 
   if output="$(mpc status 2>&1)"; then
     ok "mpc conecta con MPD"
-  elif printf '%s\n' "$output" | grep -q 'Operation not permitted'; then
+  elif grep -q 'Operation not permitted' <<<"$output"; then
     warn "no puedo verificar conexión mpc por permisos del entorno"
   else
     fail "mpc no puede conectar con MPD"
@@ -790,7 +790,7 @@ check_session_config() {
   if output="$(HOME="$ROOT_DIR/home" XDG_CACHE_HOME="$tmp_cache" MESA_GLSL_CACHE_DISABLE=true sway -C -c "$ROOT_DIR/home/.config/sway/config" 2>&1)"; then
     rm -rf "$tmp_cache"
     ok "configuración de Sway válida"
-  elif printf '%s\n' "$output" | grep -Eq 'Operation not permitted|Operación no permitida|Unable to create backend|Could not connect to remote display'; then
+  elif grep -Eq 'Operation not permitted|Operación no permitida|Unable to create backend|Could not connect to remote display' <<<"$output"; then
     # Sin acceso a la pantalla (por ejemplo, por SSH): segundo intento con un backend virtual
     # (headless + pixman), que no necesita seat ni GPU. Si también falla por el entorno, solo avisa.
     local tmp_run
@@ -799,7 +799,7 @@ check_session_config() {
         WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 MESA_GLSL_CACHE_DISABLE=true \
         sway -C -c "$ROOT_DIR/home/.config/sway/config" 2>&1)"; then
       ok "configuración de Sway válida (backend virtual)"
-    elif printf '%s\n' "$output" | grep -Eq 'Error on line|Unknown command|Invalid|Expected'; then
+    elif grep -Eq 'Error on line|Unknown command|Invalid|Expected' <<<"$output"; then
       fail "configuración de Sway inválida"
       printf '%s\n' "$output"
     else
@@ -837,7 +837,7 @@ check_nightlight() {
   local load state
 
   if ! load="$(systemctl --user show -p LoadState --value wlsunset.service 2>&1)"; then
-    if printf '%s\n' "$load" | grep -Eq 'Operation not permitted|Failed to connect to user scope bus'; then
+    if grep -Eq 'Operation not permitted|Failed to connect to user scope bus' <<<"$load"; then
       warn "no puedo verificar wlsunset.service por permisos del entorno"
     else
       fail "no pude consultar wlsunset.service"
@@ -888,7 +888,7 @@ check_session_processes() {
     sway-cliphist.service; do
     if output="$(systemctl --user is-active "$process" 2>&1)"; then
       ok "$process activo"
-    elif printf '%s\n' "$output" | grep -Eq 'Operation not permitted|Failed to connect to user scope bus'; then
+    elif grep -Eq 'Operation not permitted|Failed to connect to user scope bus' <<<"$output"; then
       warn "no puedo verificar $process por permisos del entorno"
     else
       fail "$process no está activo"
@@ -937,7 +937,7 @@ check_session_processes() {
   else
     while IFS= read -r line; do
       case "$line" in PATH=*|"") continue ;; esac
-      printf '%s\n' "$cenv" | grep -Fxq -- "$line" || missing="$missing ${line%%=*}"
+      grep -Fxq -- "$line" <<<"$cenv" || missing="$missing ${line%%=*}"
     done < <("$gen" 2>/dev/null || true)
     if [ -z "$missing" ]; then
       ok "Sway tiene las variables de environment.d (tema, Qt, Electron)"
@@ -1041,7 +1041,7 @@ check_system_health() {
   root_disk="$(lsblk -ndo PKNAME "$root_source" 2>/dev/null | head -n1)"
   [ -n "$root_disk" ] || root_disk="$(basename "$root_source")"
   smart_output="$(sudo_check smartctl -H "/dev/$root_disk" || true)"
-  if printf '%s\n' "$smart_output" | grep -Eq 'PASSED|OK'; then
+  if grep -Eq 'PASSED|OK' <<<"$smart_output"; then
     ok "SMART saludable: /dev/$root_disk"
   else
     fail "SMART no confirmó estado saludable: /dev/$root_disk"
