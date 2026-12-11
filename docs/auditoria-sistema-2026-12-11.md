@@ -52,7 +52,13 @@ corresponde a la prueba del selector de fondos con Sway aislado.
   proyectos ni configuración que los usaran. `~/.pub-cache` y `~/.dart-tool`
   tienen fechas de las compilaciones de `localsend` desde AUR (2026-11-28 y
   2026-12-04), que instala `rust` y `fvm` y después los quita: pueden volver a
-  aparecer en la próxima. LocalSend sigue completo (`pacman -Qk`).
+  aparecer si se lo compila de nuevo.
+- **LocalSend pasa a `localsend-bin` 1.19.0-3** (lo instaló Maxi). Compilar
+  `localsend` tardaba casi media hora por actualización y dejaba esos restos;
+  el nuevo baja el paquete ya compilado de las publicaciones del proyecto en
+  GitHub. `docs/pkglist-aur.txt` actualizado. Verificado: `pacman -Qkk` sin
+  archivos alterados y sin huérfanos. Falta probar una transferencia.
+  Deshacer: `yay -S localsend` y volver atrás la línea de la lista.
 
 ## Sin tocar
 
