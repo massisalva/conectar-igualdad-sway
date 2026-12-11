@@ -57,7 +57,7 @@ corresponde a la prueba del selector de fondos con Sway aislado.
   `localsend` tardaba casi media hora por actualización y dejaba esos restos;
   el nuevo baja el paquete ya compilado de las publicaciones del proyecto en
   GitHub. `docs/pkglist-aur.txt` actualizado. Verificado: `pacman -Qkk` sin
-  archivos alterados y sin huérfanos. Falta probar una transferencia.
+  archivos alterados y sin huérfanos. Maxi lo probó y anda.
   Deshacer: `yay -S localsend` y volver atrás la línea de la lista.
 
 ## Sin tocar
