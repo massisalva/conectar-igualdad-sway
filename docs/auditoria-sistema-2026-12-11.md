@@ -47,9 +47,13 @@ corresponde a la prueba del selector de fondos con Sway aislado.
   `chmod -R go-w ~/Música`; MPD sigue leyendo la biblioteca. Los permisos
   anteriores quedaron en `backups/manual-20261211-musica/permisos-antes.tsv`,
   fuera de Git.
+- **Restos de Rust y Flutter, unos 3,7 GB:** borrados `~/.rustup`, `~/.cargo`,
+  `~/.pub-cache`, `~/.dart-tool` y `~/.flutter`. Sin comandos, enlaces,
+  proyectos ni configuración que los usaran. `~/.pub-cache` y `~/.dart-tool`
+  tienen fechas de las compilaciones de `localsend` desde AUR (2026-11-28 y
+  2026-12-04), que instala `rust` y `fvm` y después los quita: pueden volver a
+  aparecer en la próxima. LocalSend sigue completo (`pacman -Qk`).
 
 ## Sin tocar
 
-- `~/.rustup` (2,9 GB), `~/.cargo` y `~/.pub-cache`: restos de Rust y Flutter,
-  sin sus comandos en el PATH. Falta que Maxi confirme si los usa.
 - Headroom ocupa unos 500 MB de RAM aunque no se use Codex.
