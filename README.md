@@ -162,7 +162,7 @@ Cada restauración crea un respaldo con manifiesto. Para recuperar el estado
 anterior de los archivos:
 
 ```sh
-./restore.sh --rollback backups/restore-AAAAMMDD-HHMMSS-PID
+./restore.sh --rollback backups/restore-AAAAMMDD-HHMMSS-NS-PID
 ```
 
 El rollback restaura archivos y los permisos que la restauración cambió; si

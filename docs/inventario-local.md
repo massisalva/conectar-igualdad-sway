@@ -35,7 +35,7 @@ Categorías:
 
 - 1:term: terminales generales (`foot`, `foot-term`).
 - 2:web: navegador (`firefox`).
-- 3:music: reproductores y descargas (`foot-music`, `foot-music-ncmpcpp`, `foot-music-ncspot`, `foot-music-pyradio`, `foot-streamrip`).
+- 3:music: reproductores y descargas (`foot-music-ncmpcpp`, `foot-music-ncspot`, `foot-music-pyradio`, `foot-streamrip`).
 - 4:files: archivos (`foot-files` con Yazi y `thunar`).
 - 5:system: monitoreo y sistema (`foot-system` con btop).
 - 6-10: reserva para chat, media, trabajo, laboratorio o uso temporal.
@@ -193,7 +193,7 @@ Regla:
 
 - /etc/polkit-1/rules.d/49-udisks2-storage.rules
 
-Permite montar, desmontar, expulsar y apagar discos para usuarios activos del grupo storage.
+Permite montar, desmontar, expulsar y apagar discos sin contraseña a usuarios activos del grupo `storage` en sesión local (`subject.local`).
 
 ## Discos
 
@@ -251,7 +251,7 @@ Estado:
 - `btop` usa un tema Catppuccin Mocha local (`~/.config/btop/themes/catppuccin_mocha.theme`), coherente con Sway, Waybar y Foot, y cuenta con launcher local (`~/.local/share/applications/btop.desktop`) que lo abre en `5:system`.
 - `starship` (`~/.config/starship.toml`) y `fastfetch` (`~/.config/fastfetch/config.jsonc`) se versionan con formato compacto y paleta Catppuccin Mocha.
 - Los fondos de pantalla se versionan en `home/Imágenes/` (`wallpaper.png`, 1366×768, el original; desde el 2026-10-25 `wallpaper-1qowj1.png`, `wallpaper-k8jjxd.jpg` y `wallpaper-zpvj1g.png`; y desde el 2026-11-14 las variantes `wallpaper-arch-mocha*.png`). El predeterminado es `wallpaper-1qowj1.png` (`20-appearance.conf`); el que se elige con `wallpaper-menu` queda en `~/.config/sway/config.d/25-fondo.conf`, local, y su imagen puede no estar en el repo.
-- GTK 3/4, `qt6ct` y `Kvantum` (`~/.config/Kvantum/kvantum.kvconfig` con `KvGnomeDark`) comparten cursor `Breeze_Light`, iconos `Qogir-Dark` (`qogir-icon-theme`, con `Papirus-Dark` como respaldo) y tipografía `Lexend`. Thunar suma reglas Catppuccin Mocha en `~/.config/gtk-3.0/gtk.css` limitadas a `.thunar`.
+- GTK 3/4, `qt6ct` y `Kvantum` (`~/.config/Kvantum/kvantum.kvconfig` con `catppuccin-mocha-blue`) comparten cursor `Breeze_Light`, iconos `Qogir-Dark` (`qogir-icon-theme`, con `Papirus-Dark` como respaldo) y tipografía `Lexend`. Thunar suma reglas Catppuccin Mocha en `~/.config/gtk-3.0/gtk.css` limitadas a `.thunar`, y el resto de utilidades (`slurp`, `mpv`, `zathura`, `imv`, `bat`, `ncspot`, `fzf`) comparten la misma paleta Mocha.
 
 ## Batería
 
@@ -264,7 +264,9 @@ Estado:
 
 - Waybar usa `custom/battery` en lugar del módulo nativo `battery`.
 - `waybar-battery` lee `/sys/class/power_supply` directamente para evitar esperas de UPower/DBus al inicio.
-- Click izquierdo: abre el detalle de batería en foot.
+- Click izquierdo: abre el detalle de batería en foot (`battery-menu` valida `foot` antes de ejecutar).
+- Batería detectada: `BAT1` (equipo `SF20GM7`, salud ~92,5 %).
+- UPower habilitado y activo para actuar con batería crítica (2 %).
 
 ## Audio
 
@@ -358,9 +360,9 @@ Atajo:
 
 Estado:
 
-- Daemon de captura `wl-paste --watch cliphist store` integrado a `sway-session.target`.
+- Daemon de captura `wl-paste --watch cliphist -max-items 100 store` integrado a `sway-session.target`, con `CLIPHIST_DB_PATH=%t/cliphist/db` (en RAM, nunca en disco) y `ExecStartPre=/usr/bin/cliphist wipe` al iniciar sesión.
 - Conserva el contenido del portapapeles aun tras cerrar la aplicación de origen.
-- Permite buscar en el historial o vaciarlo con confirmación.
+- Permite buscar en el historial (`--only-match`) o vaciarlo con confirmación.
 
 ## Luz nocturna
 
@@ -378,20 +380,6 @@ Estado:
 - Administrado por `wlsunset`, ligero (C puro para Wayland/wlroots).
 - Supervisado bajo `sway-session.target`.
 - Coordenadas geográficas configuradas para Argentina (-34.6, -58.4) con cálculo solar automático y transición a 4500K.
-
-## Batería
-
-Script:
-
-- ~/.local/bin/battery-menu
-
-Estado:
-
-- Batería detectada: BAT1
-- Equipo: SF20GM7
-- Salud aproximada informada durante auditoría: 92,5 %
-- battery-menu valida foot antes de ejecutar.
-- UPower activo y sin warnings durante auditoría.
 
 ## Brillo
 
@@ -480,7 +468,7 @@ Verificación gráfica post-reinicio:
 
 ## Pendientes menores para pulido final
 
-- Agregar captura del escritorio en `docs/media/escritorio.png` y activarla en el README.
+- Actualizar captura del escritorio en `docs/media/escritorio.png` con el estado actual de Waybar y el wallpaper Mocha.
 - Probar preferencia Bluetooth de audio conectando JBL/LG.
 - Revisar warning menor: Bluetooth default system config hci0.
 
@@ -496,8 +484,7 @@ Estado:
 - restore.sh soporta `--dry-run` para revisar acciones sin copiar ni instalar.
 - En dry-run, los permisos de ~/.local/bin se simulan desde los scripts versionados en el repo.
 - check.sh verifica paquetes, comandos, archivos de usuario, scripts, XDG, Yazi, polkit, bootloader y estado Git.
-- check.sh usa sudo no interactivo por defecto para archivos protegidos.
-- check.sh permite `--system --sudo` para pedir contraseña y comparar polkit/bootloader con archivos reales del sistema.
+- check.sh usa sudo no interactivo solo con `--system` (cuando ya hay ticket activo); con `--sudo` pide contraseña en terminal interactiva para comparar archivos protegidos y estado efectivo.
 
 ## Ajuste final disk-notify
 

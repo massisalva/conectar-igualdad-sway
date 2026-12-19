@@ -13,7 +13,7 @@ Conectar Igualdad SF20GM7. No intenta ser una copia completa de `$HOME`.
 - Scripts locales en `~/.local/bin` que forman parte de la sesión.
 - Launchers locales en `~/.local/share/applications` cuando corrigen
   comportamiento, asignan workspaces o limpian fuzzel.
-- Reglas de polkit, systemd-boot, sshd y nftables que requieren instalación explícita.
+- Reglas de polkit, systemd-boot, sshd, nftables, iwd, sysctl, zram y samba que requieren instalación explícita.
 - Listas de paquetes necesarias o recomendadas para reconstruir el entorno.
 
 ## Qué no se versiona
@@ -40,7 +40,8 @@ actual. Evitar rutas absolutas al usuario en archivos `.desktop`; usar binarios
 de `/usr/bin` cuando sea posible.
 
 `sway-session.target` representa la sesión gráfica y activa Waybar, Mako,
-swayidle, el agente polkit y disk-notify como units de `systemd --user`.
+swayidle, el agente polkit, disk-notify, sway-cliphist y wlsunset como units de
+`systemd --user`.
 udiskie se retiró el 2026-11-28 (auditoría H4): con `--no-automount --no-notify`
 y sin bandeja no hacía nada; los discos los gestionan `disk-manager`
 (`udisksctl`) y `disk-notify`.
@@ -175,13 +176,16 @@ así `environment.d/` sigue siendo la única fuente (auditoría 2026-11-28, H1).
 
 Para asegurar coherencia visual en aplicaciones Qt, la variable
 `QT_QPA_PLATFORMTHEME` se define como `qt6ct` y `QT_STYLE_OVERRIDE` como
-`kvantum`. Las configuraciones base de `qt6ct.conf` y
-`Kvantum/kvantum.kvconfig` (`theme=KvGnomeDark`) se versionan en `home/.config/`
-para garantizar fuente de interfaz Lexend, fuente monoespaciada JetBrains Mono,
-iconos Qogir-Dark (`qogir-icon-theme` en AUR, con `papirus-icon-theme` como
-respaldo) y tema oscuro Kvantum tras la restauración. Para Thunar se aplica una
-hoja de estilos Catppuccin Mocha acotada a `.thunar` en
-`home/.config/gtk-3.0/gtk.css` sobre `Adwaita-dark`.
+`kvantum`. Las configuraciones de `qt6ct.conf` y `Kvantum/` (`theme=catppuccin-mocha-blue`,
+derivado de `KvGnomeDark` con tokens Catppuccin Mocha) se versionan en `home/.config/`
+para garantizar fuente de interfaz Lexend 11, fuente monoespaciada JetBrains Mono,
+iconos Qogir-Dark (`qogir-icon-theme`, con `papirus-icon-theme` como respaldo) y tema
+oscuro Mocha tras la restauración. En GTK, `restore.sh` aplica las 6 preferencias de
+`gsettings` (`color-scheme`, `gtk-theme`, `icon-theme`, `font-name`, `cursor-theme` y
+`cursor-size`) sin exportar `GTK_THEME=Adwaita-dark` a GTK4/libadwaita. Para Thunar se
+aplica una hoja de estilos Catppuccin Mocha acotada a `.thunar` en
+`home/.config/gtk-3.0/gtk.css` sobre `Adwaita-dark`. El ecosistema Mocha se completa con
+perfiles versionados para `slurp`, `mpv`, `zathura`, `imv`, `bat`, `ncspot` y `fzf` (en `fish`).
 
 ## Zram y gestión de memoria
 

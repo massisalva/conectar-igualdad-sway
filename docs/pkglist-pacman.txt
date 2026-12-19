@@ -52,6 +52,7 @@ mpc
 mpd
 mpv
 mtools
+nano
 ncdu
 ncmpcpp
 ncspot
