@@ -24,7 +24,7 @@ show_page() {
   local title="$1"
   shift
   local status=0
-  menu 'JetBrainsMono Nerd Font:size=11' 66 "$title: " "$(( $# + 2 ))" "$@" '─────────────────────────────────────────────────────────────────────────' '󰁍  Volver' >/dev/null || status=$?
+  menu 'JetBrainsMono Nerd Font:size=11' 66 "$title: " "$(( $# + 2 ))" "$@" '───────────────────────────────────────────────────────────────────────' '󰁍  Volver' >/dev/null || status=$?
   # Si alguien cerró fuzzel con señal (ej. click en el lanzador de Waybar),
   # salir de la guía en vez de volver al menú principal (auditoría 2026-12-19).
   [ "$status" -lt 128 ] || exit 0
@@ -43,7 +43,7 @@ while true; do
       '󰄀  Capturas' \
       '󰐥  Sistema y sesión' \
       '󰂚  Notificaciones' \
-      '───────────────────────────────────────' \
+      '──────────────────────────────────────' \
       '󰅖  Salir'
   )" || exit 0
 

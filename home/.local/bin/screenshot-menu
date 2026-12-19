@@ -110,7 +110,7 @@ print(f"{x},{y} {w}x{h}")
 }
 
 choose_mode() {
-  printf "󰍹  Pantalla completa\n󰩭  Seleccionar región\n󰖲  Ventana enfocada\n󰅍  Copiar pantalla completa\n󰅍  Copiar región\n─────────────────────────────────────\n󰅖  Cancelar\n" |
+  printf "󰍹  Pantalla completa\n󰩭  Seleccionar región\n󰖲  Ventana enfocada\n󰅍  Copiar pantalla completa\n󰅍  Copiar región\n───────────────────────────────────\n󰅖  Cancelar\n" |
     fuzzel --dmenu --only-match --width=34 --lines=7 --prompt="󰄀  Captura: "
 }
 
