@@ -14,7 +14,7 @@ STARTUP_DELAY="${WAYBAR_MUSIC_STARTUP_DELAY:-0}"
 
 notify_info() {
   if command -v notify-send >/dev/null 2>&1; then
-    notify-send -a "Música" -h string:x-canonical-private-synchronous:waybar-music "󰎈 Música" "$1" 2>/dev/null || true
+    notify-send -a "Música" -h string:x-canonical-private-synchronous:waybar-music "󰎈  Música" "$1" 2>/dev/null || true
   fi
 }
 

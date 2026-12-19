@@ -35,7 +35,7 @@ ITEM_COUNT=0
 
 notify_info() {
   if command -v notify-send >/dev/null 2>&1; then
-    notify-send -a "Discos" -h string:x-canonical-private-synchronous:disk-manager "󰋊 Discos" "$1" 2>/dev/null || true
+    notify-send -a "Discos" -h string:x-canonical-private-synchronous:disk-manager "󰋊  Discos" "$1" 2>/dev/null || true
   fi
 }
 

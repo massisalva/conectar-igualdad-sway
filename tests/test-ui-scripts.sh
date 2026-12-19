@@ -197,8 +197,12 @@ pactl() {
 }
 
 fuzzel() {
-  printf '[20] Dispositivo repetido\n'
+  # Con --index, fuzzel devuelve la posición elegida (desde 0).
+  case " $* " in *' --index '*) ;; *) return 99 ;; esac
+  cat > "$AUDIO_MENU_FILE"
+  printf '1\n'
 }
+export AUDIO_MENU_FILE="$TEST_ROOT/audio-menu-mostrado"
 
 wpctl() {
   # Un índice de pactl no debe usarse como ID de nodo de PipeWire.
@@ -212,7 +216,21 @@ notify-send() {
 export -f pactl fuzzel wpctl notify-send
 bash "$ROOT_DIR/home/.local/bin/audio-output-menu"
 grep -Fxq 'set-default-sink sink.two' "$CALL_FILE" || fail "audio-output-menu eligió una salida incorrecta"
+[ "$(cat "$AUDIO_MENU_FILE")" = $'[10] Dispositivo repetido  [actual]\n[20] Dispositivo repetido' ] ||
+  fail "audio-output-menu no numeró las salidas con nombre repetido"
 ok "audio-output-menu distingue descripciones duplicadas sin mezclar APIs"
+(
+  eval "real3_$(declare -f pactl)"
+  pactl() {
+    [ "$*" != 'list sinks' ] || { printf 'Sink #10\n\tDescription: Parlantes\nSink #20\n\tDescription: Auriculares\n'; return; }
+    real3_pactl "$@"
+  }
+  export -f pactl real3_pactl
+  bash "$ROOT_DIR/home/.local/bin/audio-output-menu"
+  [ "$(cat "$AUDIO_MENU_FILE")" = $'Parlantes  [actual]\nAuriculares' ] ||
+    fail "audio-output-menu mostró números sin nombres repetidos"
+)
+ok "audio-output-menu no muestra números internos si los nombres son distintos"
 
 # B1 (2026-11-20): Esc en el menú no es un error, y la lista de salidas se
 # pide una sola vez.
@@ -238,7 +256,7 @@ ok "audio-output-menu: Esc no es error y consulta las salidas una vez"
   fuzzel() {
     [ "${LC_ALL:-}" != C ] || return 99
     cat >/dev/null
-    printf '[20] Dispositivo repetido\n'
+    printf '1\n'
   }
   notify-send() { printf '%s\n' "$*" >> "$AUDIO_NOTIFY_LOG"; }
   export -f fuzzel notify-send

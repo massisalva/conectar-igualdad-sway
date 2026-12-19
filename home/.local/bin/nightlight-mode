@@ -32,16 +32,16 @@ status() {
 toggle() {
   if is_active; then
     if ! systemctl --user stop wlsunset.service; then
-      notify_nightlight "󰌵 Luz nocturna" "No pude desactivar el filtro"
+      notify_nightlight "󰌵  Luz nocturna" "No pude desactivar el filtro"
       exit 1
     fi
-    notify_nightlight "󰌶 Luz nocturna" "Filtro desactivado · 6500 K"
+    notify_nightlight "󰌶  Luz nocturna" "Filtro desactivado · 6500 K"
   else
     if ! systemctl --user start wlsunset.service; then
-      notify_nightlight "󰌶 Luz nocturna" "No pude activar el filtro"
+      notify_nightlight "󰌶  Luz nocturna" "No pude activar el filtro"
       exit 1
     fi
-    notify_nightlight "󰌵 Luz nocturna" "Filtro activado · 4500 K"
+    notify_nightlight "󰌵  Luz nocturna" "Filtro activado · 4500 K"
   fi
 }
 

@@ -2,7 +2,7 @@
 
 notify_info() {
   if command -v notify-send >/dev/null 2>&1; then
-    notify-send -a "Batería" -h string:x-canonical-private-synchronous:battery-menu "󰁹 Batería" "$1" 2>/dev/null || true
+    notify-send -a "Batería" -h string:x-canonical-private-synchronous:battery-menu "󰁹  Batería" "$1" 2>/dev/null || true
   fi
 }
 

@@ -4,7 +4,7 @@ set -u
 
 if ! command -v fuzzel >/dev/null 2>&1; then
   command -v notify-send >/dev/null 2>&1 &&
-    notify-send -a "Atajos" -h string:x-canonical-private-synchronous:shortcut-help "󰌌 Atajos" "No encontré fuzzel" 2>/dev/null || true
+    notify-send -a "Atajos" -h string:x-canonical-private-synchronous:shortcut-help "󰌌  Atajos" "No encontré fuzzel" 2>/dev/null || true
   exit 1
 fi
 
@@ -24,7 +24,7 @@ show_page() {
   local title="$1"
   shift
   local status=0
-  menu 'JetBrainsMono Nerd Font:size=10' 66 "$title: " "$(( $# + 2 ))" "$@" '──────────────────────────────────────────────────────────────' '󰁍  Volver' >/dev/null || status=$?
+  menu 'JetBrainsMono Nerd Font:size=11' 66 "$title: " "$(( $# + 2 ))" "$@" '─────────────────────────────────────────────────────────────────────────' '󰁍  Volver' >/dev/null || status=$?
   # Si alguien cerró fuzzel con señal (ej. click en el lanzador de Waybar),
   # salir de la guía en vez de volver al menú principal (auditoría 2026-12-19).
   [ "$status" -lt 128 ] || exit 0
@@ -32,7 +32,7 @@ show_page() {
 
 while true; do
   category="$(
-    menu 'Lexend:size=10' 36 '󰌌  Atajos: ' 12 \
+    menu 'Lexend:size=12' 36 '󰌌  Atajos: ' 12 \
       '󰀻  Aplicaciones' \
       '󰆾  Foco y movimiento' \
       '󰧨  Escritorios' \
@@ -43,7 +43,7 @@ while true; do
       '󰄀  Capturas' \
       '󰐥  Sistema y sesión' \
       '󰂚  Notificaciones' \
-      '──────────────────────────────' \
+      '───────────────────────────────────────' \
       '󰅖  Salir'
   )" || exit 0
 

@@ -102,7 +102,7 @@ while true; do
         6) ncmpcpp; continue ;;
         7)
             if mpc update --wait; then
-                notify_info "󰎆 Streamrip" "Biblioteca MPD actualizada"
+                notify_info "󰎆  Streamrip" "Biblioteca MPD actualizada"
             else
                 printf '\nNo se pudo actualizar MPD.\n'
             fi
@@ -117,12 +117,12 @@ while true; do
     esac
     if [ "$result" -ne 0 ]; then
         printf '\nStreamrip terminó con un error; revisá el mensaje de arriba.\n'
-        notify_info "󰎆 Streamrip" "La operación terminó con errores"
+        notify_info "󰎆  Streamrip" "La operación terminó con errores"
     fi
     # También indexar descargas parciales si alguna pista falló.
     if mpc update --wait; then
         if [ "$result" -eq 0 ]; then
-            notify_info "󰎆 Streamrip" "Descarga lista y biblioteca MPD actualizada"
+            notify_info "󰎆  Streamrip" "Descarga lista y biblioteca MPD actualizada"
         fi
     else
         printf '\nNo se pudo actualizar MPD. Podés reintentar con la opción 7.\n'

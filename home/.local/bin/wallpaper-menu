@@ -6,7 +6,7 @@ notify_info() {
   if command -v notify-send >/dev/null 2>&1; then
     notify-send -a "Fondos de pantalla" \
       -h string:x-canonical-private-synchronous:wallpaper-menu \
-      "󰸉 Fondos de pantalla" "$1" 2>/dev/null || true
+      "󰸉  Fondos de pantalla" "$1" 2>/dev/null || true
   fi
 }
 

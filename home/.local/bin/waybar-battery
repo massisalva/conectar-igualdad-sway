@@ -65,10 +65,10 @@ alert_low_battery() {
   command -v notify-send >/dev/null 2>&1 || return 0
   if [ "$level" -eq 5 ]; then
     notify-send -a "Batería" -u critical -h string:x-canonical-private-synchronous:battery-alert \
-      "󰂃 Batería crítica: ${capacity}%" "Conectá el cargador y guardá lo abierto: al 2 % la Conectar se apaga." 2>/dev/null || true
+      "󰂃  Batería crítica: ${capacity}%" "Conectá el cargador y guardá lo abierto: al 2 % la Conectar se apaga." 2>/dev/null || true
   else
     notify-send -a "Batería" -u normal -h string:x-canonical-private-synchronous:battery-alert \
-      "󰁻 Batería baja: ${capacity}%" "Conectá el cargador." 2>/dev/null || true
+      "󰁻  Batería baja: ${capacity}%" "Conectá el cargador." 2>/dev/null || true
   fi
 }
 
