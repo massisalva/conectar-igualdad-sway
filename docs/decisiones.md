@@ -213,6 +213,8 @@ consola 1. Es estético: no suma seguridad ni velocidad. Se eligió por liviano 
 - Abre `fish` y no `sway`, para conservar el entorno que carga `config.fish`.
 - Sin entrada automática: el disco no está cifrado y entraría cualquiera.
 - Sin Plymouth: no hay clave de disco que pedir.
+- Colores Catppuccin Mocha: la consola solo tiene 16, y se redefinen antes de abrir
+  `tuigreet`. Se descartó `regreet`, que es gráfico: pesa más y necesita un compositor.
 - `getty@tty1` queda habilitado como respaldo; `check.sh` lo controla.
 
 Se ensayó en la consola 7 antes de activarlo, y después Maxi probó entrar y salir de

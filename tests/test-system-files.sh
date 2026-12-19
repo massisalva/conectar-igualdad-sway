@@ -154,15 +154,28 @@ printf '[OK] polkit: las reglas sin contraseña exigen sesión local\n'
 # greetd: sin entrada automática (el disco no está cifrado) y pasando por fish, que
 # carga el entorno antes de lanzar Sway.
 python3 - "$ROOT_DIR/greetd/config.toml" <<'PY'
-import shlex, sys, tomllib
+import os, re, subprocess, sys, tempfile, tomllib
 conf = tomllib.load(open(sys.argv[1], 'rb'))
 assert 'initial_session' not in conf, 'greetd entraría sin pedir contraseña'
 assert conf['terminal']['vt'] == 1, 'config.fish solo lanza Sway en la consola 1'
-args = shlex.split(conf['default_session']['command'])
-assert args[0] == 'tuigreet' and conf['default_session']['user'] == 'greeter', args
+command = conf['default_session']['command']
+assert conf['default_session']['user'] == 'greeter', conf
+# greetd corre «exec <comando>»: se hace igual, con un tuigreet de mentira, para ver
+# que después de cargar los 16 colores de verdad se llegue a abrir la pantalla.
+with tempfile.TemporaryDirectory() as tmp:
+    fake = os.path.join(tmp, 'tuigreet')
+    with open(fake, 'w') as f:
+        f.write('#!/bin/sh\nprintf "tuigreet\\n"; printf "%s\\n" "$@"\n')
+    os.chmod(fake, 0o755)
+    out = subprocess.run(['sh', '-c', 'exec ' + command], capture_output=True, text=True, check=True,
+                         env={**os.environ, 'PATH': tmp + ':' + os.environ['PATH']}).stdout
+colors, _, rest = out.partition('\x1b[2J')
+args = rest.splitlines()
+assert args and args[0] == 'tuigreet', 'greetd no llegaría a abrir tuigreet'
+assert re.findall(r'\x1b\]P([0-9A-F])[0-9a-f]{6}', colors) == list('0123456789ABCDEF'), colors
 assert args[args.index('--cmd') + 1] == 'fish -l', args
 assert args[args.index('--sessions') + 1] == '/var/empty', args
-print('[OK] greetd pide contraseña y entra por fish')
+print('[OK] greetd carga los colores, abre tuigreet, pide contraseña y entra por fish')
 PY
 
 printf 'Pruebas del inventario: OK\n'
