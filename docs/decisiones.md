@@ -13,7 +13,7 @@ Conectar Igualdad SF20GM7. No intenta ser una copia completa de `$HOME`.
 - Scripts locales en `~/.local/bin` que forman parte de la sesión.
 - Launchers locales en `~/.local/share/applications` cuando corrigen
   comportamiento, asignan workspaces o limpian fuzzel.
-- Reglas de polkit, systemd-boot, sshd, nftables, iwd, sysctl, zram y samba que requieren instalación explícita.
+- Reglas de polkit, systemd-boot, sshd, nftables, iwd, sysctl, zram, samba y greetd que requieren instalación explícita.
 - Listas de paquetes necesarias o recomendadas para reconstruir el entorno.
 
 ## Qué no se versiona
@@ -93,7 +93,7 @@ el backup incluye los archivos cuyos permisos endurece y el modo previo de
 inicia `mpd.service` como servicio de usuario para completar una instalación nueva.
 Las piezas de sistema se instalan solo con flags
 explícitos: `--polkit`, `--bootloader`, `--sshd`, `--nftables`, `--iwd`,
-`--sysctl`, `--zram`, `--samba` y `--power`.
+`--sysctl`, `--zram`, `--samba`, `--power` y `--greetd` (opcional, fuera de `--all`).
 
 `check.sh` valida que lo versionado y lo instalado coincidan. Para archivos de
 sistema protegidos, usar `./check.sh --system --sudo`.
@@ -203,6 +203,23 @@ mismo porque Sway no maximiza. `tests/test-atajos.sh` compara los atajos con la 
 Deshacer: `git revert` del commit que agregó esta sección, `./restore.sh --no-yazi -y` y
 `swaymsg reload`. La copia de lo instalado antes está en
 `backups/restore-20261219-135648-099335856-34213`.
+
+## Pantalla de inicio de sesión
+
+Desde el 2026-12-19 se entra por `greetd` con `tuigreet`, en lugar del `login:` de la
+consola 1. Es estético: no suma seguridad ni velocidad. Se eligió por liviano (unos
+4 MB) y porque está en los repositorios de Arch.
+
+- Abre `fish` y no `sway`, para conservar el entorno que carga `config.fish`.
+- Sin entrada automática: el disco no está cifrado y entraría cualquiera.
+- Sin Plymouth: no hay clave de disco que pedir.
+- `getty@tty1` queda habilitado como respaldo; `check.sh` lo controla.
+
+Se ensayó en la consola 7 antes de activarlo, y después Maxi probó entrar y salir de
+Sway. Reiniciar desde el menú `F12` no figura en el registro de ese día: **(sin
+verificar)**.
+
+Deshacer: `sudo systemctl disable greetd` y reiniciar. Detalle en `greetd/README.md`.
 
 ## Portapapeles y luz nocturna
 

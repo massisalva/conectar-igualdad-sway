@@ -20,6 +20,7 @@ INSTALL_SYSCTL=0
 INSTALL_ZRAM=0
 INSTALL_SAMBA=0
 INSTALL_POWER=0
+INSTALL_GREETD=0
 INSTALL_YAZI=
 PRUNE=0
 BACKUP_ENABLED=1
@@ -59,7 +60,10 @@ Opciones:
                 /etc/samba/credenciales-mini, la pide.
   --power       Habilita UPower: con batería crítica (2 %) actúa en vez de
                 dejar que la Conectar se apague de golpe.
-  --all         Ejecuta packages, aur, user, yazi y todas las piezas de sistema.
+  --greetd      Instala la pantalla de inicio de sesión (greetd + tuigreet) sin
+                activarla. Es opcional: --all no la incluye.
+  --all         Ejecuta packages, aur, user, yazi y todas las piezas de sistema
+                (menos --greetd).
   --user        Copia home/ sobre $HOME también al pedir piezas sueltas.
   --yazi        Ejecuta ya pkg install también al pedir piezas sueltas.
   --no-user     No copia home/ sobre $HOME.
@@ -772,6 +776,22 @@ install_power_management() {
   run sudo systemctl enable --now upower.service
 }
 
+# No habilita el servicio: primero se ensaya en otra consola (greetd/README.md).
+# Los paquetes van antes: traen su /etc/greetd/config.toml, y así queda respaldado.
+install_greetd_config() {
+  local file
+  file="$ROOT_DIR/$(system_source_for /etc/greetd/config.toml)" || return 1
+  [ -f "$file" ] || { log "No existe $file"; return 1; }
+
+  confirm "Esto instalará greetd y tuigreet, sin activarlos. ¿Continuar?"
+  log "Instalando la pantalla de inicio de sesión"
+  if ! pacman -Q greetd greetd-tuigreet >/dev/null 2>&1; then
+    run sudo pacman -S --needed --noconfirm greetd greetd-tuigreet
+  fi
+  install_system_group greetd
+  log "Instalada, sin activar. Cómo ensayarla y activarla: greetd/README.md"
+}
+
 install_samba_mount() {
   local dir="$ROOT_DIR/samba"
   local cred=/etc/samba/credenciales-mini
@@ -809,7 +829,7 @@ install_samba_mount() {
 PIECES_REQUESTED=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    --packages|--aur|--polkit|--bootloader|--sshd|--nftables|--iwd|--sysctl|--zram|--samba|--power)
+    --packages|--aur|--polkit|--bootloader|--sshd|--nftables|--iwd|--sysctl|--zram|--samba|--power|--greetd)
       PIECES_REQUESTED=1
       ;;&
     --packages) INSTALL_PACKAGES=1 ;;
@@ -823,6 +843,7 @@ while [ "$#" -gt 0 ]; do
     --zram) INSTALL_ZRAM=1 ;;
     --samba) INSTALL_SAMBA=1 ;;
     --power) INSTALL_POWER=1 ;;
+    --greetd) INSTALL_GREETD=1 ;;
     --user) RESTORE_USER=1 ;;
     --yazi) INSTALL_YAZI=1 ;;
     --all)
@@ -914,6 +935,7 @@ fi
 [ "$INSTALL_ZRAM" -eq 1 ] && install_zram_config
 [ "$INSTALL_SAMBA" -eq 1 ] && install_samba_mount
 [ "$INSTALL_POWER" -eq 1 ] && install_power_management
+[ "$INSTALL_GREETD" -eq 1 ] && install_greetd_config
 
 if [ -n "$BACKUP_DIR" ]; then
   if [ "$DRY_RUN" -eq 1 ]; then

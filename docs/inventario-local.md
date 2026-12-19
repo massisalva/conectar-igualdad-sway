@@ -144,6 +144,13 @@ Procesos lanzados:
 - sway-cliphist.service
 - wlsunset.service
 
+## Inicio de sesión
+
+- `greetd.service` con `tuigreet` en la consola 1; configuración en `/etc/greetd/config.toml`.
+- Recorrido: `tuigreet` → `fish` → `config.fish` carga el entorno → Sway.
+- `tuigreet` recuerda el último usuario en `/var/cache/tuigreet`.
+- Respaldo: `getty@tty1` habilitado, otra consola (`Ctrl+Alt+F2`) o SSH.
+
 ## Power menu
 
 Script:

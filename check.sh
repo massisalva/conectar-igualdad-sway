@@ -19,7 +19,7 @@ Uso: ./check.sh [opciones]
 
 Por defecto verifica el estado de usuario, paquetes, Yazi, XDG y repo.
 Los archivos de sistema en polkit/, bootloader/, sshd/, nftables/, iwd/, sysctl/, zram/ y samba/,
-y UPower, se reportan como advertencia.
+y UPower, se reportan como advertencia. greetd/ es opcional: solo se mira si está instalado.
 
 Opciones:
   --system    Trata polkit/, bootloader/, sshd/, nftables/, iwd/, sysctl/, zram/, samba/ y UPower como checks obligatorios.
@@ -516,6 +516,38 @@ check_power() {
     ok "UPower habilitado y activo (actúa con batería crítica)"
   else
     report "$severity" "UPower ${enabled:-ausente}/${active:-desconocido}: con batería crítica la Conectar se apaga de golpe (./restore.sh --power)"
+  fi
+}
+
+# Pantalla de inicio de sesión, opcional: sin instalar o sin activar está bien.
+check_greetd() {
+  local severity="warn" enabled getty
+  [ "$STRICT_SYSTEM" -eq 1 ] && severity="fail"
+  if ! pacman -Q greetd >/dev/null 2>&1; then
+    ok "greetd no está instalado: se entra por la consola (es opcional)"
+    return
+  fi
+  enabled="$(LC_MESSAGES=C systemctl is-enabled greetd.service 2>&1 || true)"
+  if grep -Eq 'Operation not permitted|Failed to connect to system scope bus' <<<"$enabled"; then
+    report "$severity" "no puedo verificar greetd.service por permisos del entorno"
+    return
+  fi
+  if [ "$enabled" != enabled ]; then
+    ok "greetd instalado sin activar: se entra por la consola"
+    return
+  fi
+  check_system_group greetd
+  if pacman -Q greetd-tuigreet >/dev/null 2>&1; then
+    ok "greetd habilitado con tuigreet"
+  else
+    report "$severity" "greetd habilitado pero falta greetd-tuigreet: no habría pantalla para entrar"
+  fi
+  # Es la vuelta atrás: al deshabilitar greetd tiene que quedar un login.
+  getty="$(LC_MESSAGES=C systemctl is-enabled getty@tty1.service 2>&1 || true)"
+  if [ "$getty" = enabled ]; then
+    ok "getty@tty1 habilitado como respaldo de greetd"
+  else
+    report "$severity" "getty@tty1 $getty: sin greetd no quedaría login en la consola 1"
   fi
 }
 
@@ -1164,6 +1196,7 @@ check_sysctl
 check_zram
 check_samba
 check_power
+check_greetd
 check_system_services
 check_repo_state
 

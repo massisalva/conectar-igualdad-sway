@@ -24,6 +24,7 @@ sysctl|file|sysctl/99-zram.conf|/etc/sysctl.d/99-zram.conf|644
 zram|file|zram/zram-generator.conf|/etc/systemd/zram-generator.conf|644
 samba|file|samba/home-massisalva-Compartido.mount|/etc/systemd/system/home-massisalva-Compartido.mount|644
 samba|file|samba/home-massisalva-Compartido.automount|/etc/systemd/system/home-massisalva-Compartido.automount|644
+greetd|file|greetd/config.toml|/etc/greetd/config.toml|644
 INVENTORY
 }
 

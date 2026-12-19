@@ -26,6 +26,8 @@ fzf
 git
 gnome-keyring
 gnome-themes-extra
+greetd
+greetd-tuigreet
 grim
 gvfs
 imagemagick

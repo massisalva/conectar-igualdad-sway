@@ -39,6 +39,7 @@ for folder, patterns in {
     'polkit': ['*.rules'], 'sshd': ['*.conf'], 'sysctl': ['*.conf'],
     'samba': ['*.mount', '*.automount'], 'bootloader': ['*.conf'],
     'iwd': ['*.conf'], 'nftables': ['*.conf'], 'zram': ['*.conf'],
+    'greetd': ['*.toml'],
 }.items():
     for pattern in patterns:
         expected.update(str(p.relative_to(root)) for p in (root / folder).glob(pattern))
@@ -104,7 +105,7 @@ findmnt() { printf '%s\n' "$TEST_BOOT_UUID"; }
 pacman() { return 0; }
 export -f findmnt pacman
 HOME="$TEST_ROOT/home" bash "$ROOT_DIR/restore.sh" --no-user --no-yazi \
-  --polkit --bootloader --sshd --nftables --iwd --sysctl --zram --samba \
+  --polkit --bootloader --sshd --nftables --iwd --sysctl --zram --samba --greetd \
   --dry-run -y > "$TEST_ROOT/all-installs"
 python3 - "$ROOT_DIR" "$TEST_ROOT/inventory" "$TEST_ROOT/all-installs" <<'PYTEST'
 from pathlib import Path
@@ -149,5 +150,19 @@ for rule in "$ROOT_DIR"/polkit/*.rules; do
   grep -q 'subject\.local' "$rule" || fail "polkit: $(basename "$rule") autoriza sin exigir sesión local (H2)"
 done
 printf '[OK] polkit: las reglas sin contraseña exigen sesión local\n'
+
+# greetd: sin entrada automática (el disco no está cifrado) y pasando por fish, que
+# carga el entorno antes de lanzar Sway.
+python3 - "$ROOT_DIR/greetd/config.toml" <<'PY'
+import shlex, sys, tomllib
+conf = tomllib.load(open(sys.argv[1], 'rb'))
+assert 'initial_session' not in conf, 'greetd entraría sin pedir contraseña'
+assert conf['terminal']['vt'] == 1, 'config.fish solo lanza Sway en la consola 1'
+args = shlex.split(conf['default_session']['command'])
+assert args[0] == 'tuigreet' and conf['default_session']['user'] == 'greeter', args
+assert args[args.index('--cmd') + 1] == 'fish -l', args
+assert args[args.index('--sessions') + 1] == '/var/empty', args
+print('[OK] greetd pide contraseña y entra por fish')
+PY
 
 printf 'Pruebas del inventario: OK\n'

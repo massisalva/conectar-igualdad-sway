@@ -335,6 +335,22 @@ HOME="$TEST_HOME" PATH="$MOCK_BIN:$PATH" \
 grep -Fq 'sudo systemctl enable --now upower.service' "$TEST_ROOT/power-dry-run" || fail "--power no habilita UPower"
 ok "--power habilita UPower"
 
+# --greetd instala pero no activa, y --all no lo arrastra.
+# shellcheck disable=SC2329  # la usa restore.sh, en otro proceso
+(
+  pacman() { [ "$1" != -Q ]; }
+  export -f pacman
+  HOME="$TEST_HOME" PATH="$MOCK_BIN:$PATH" \
+    "$ROOT_DIR/restore.sh" --greetd --dry-run -y > "$TEST_ROOT/greetd-dry-run"
+)
+grep -Fq 'pacman -S --needed --noconfirm greetd greetd-tuigreet' "$TEST_ROOT/greetd-dry-run" || fail "--greetd no instala los paquetes"
+grep -Fq '/etc/greetd/config.toml' "$TEST_ROOT/greetd-dry-run" || fail "--greetd no instala la configuración"
+! grep -Fq 'systemctl' "$TEST_ROOT/greetd-dry-run" || fail "--greetd tocó servicios: no tiene que activarse solo"
+all_pieces="$(sed -n '/^    --all)/,/;;/p' "$ROOT_DIR/restore.sh")"
+grep -q INSTALL_POWER <<< "$all_pieces" || fail "no encontré las piezas de --all"
+! grep -q GREETD <<< "$all_pieces" || fail "--all incluye greetd, que es opcional"
+ok "--greetd instala sin activar y queda fuera de --all"
+
 # H6 (2026-11-20): una pieza suelta hace solo eso; --user/--yazi la amplían.
 # Las tres salidas posibles de install_yazi_packages.
 YAZI_RAN='^==> (No existe .*/yazi/package\.toml|ya no está disponible|Instalando plugins/flavors de Yazi)'

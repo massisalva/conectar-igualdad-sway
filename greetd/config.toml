@@ -1,0 +1,12 @@
+# Pantalla de inicio de sesión (opcional). Ver greetd/README.md.
+
+[terminal]
+vt = 1
+
+# Abre fish, no sway: config.fish carga el entorno (tema, cursor, portapapeles) y
+# recién ahí lanza Sway en la consola 1. Por lo mismo, --sessions apunta a una
+# carpeta vacía: la entrada "Sway" del menú se saltearía ese paso.
+# Sin [initial_session] a propósito: el disco no está cifrado y entraría cualquiera.
+[default_session]
+command = "tuigreet --cmd 'fish -l' --sessions /var/empty --remember --asterisks --time --time-format '%d/%m/%Y %H:%M' --greeting 'Conectar Igualdad'"
+user = "greeter"

@@ -173,6 +173,23 @@ grep -Fq '[FAIL] no puedo verificar upower.service por permisos del entorno' <<<
 grep -Fq '[FAIL] no puedo verificar upower.service por permisos del entorno' <<< "$(power_case 'Operation not permitted' inactive 1)" || fail_test "--system aceptó upower sin permisos en is-enabled"
 printf '[OK] check controla que UPower actúe con batería crítica\n'
 
+# greetd es opcional; si está activo, tiene que haber con qué entrar.
+greetd_case() (  # paquetes estado-greetd estado-getty
+  local pkgs="$1" case_greetd="$2" case_getty="$3"
+  source "$ROOT_DIR/check.sh"
+  STRICT_SYSTEM=1
+  check_system_group() { :; }
+  pacman() { [[ " $pkgs " == *" $2 "* ]]; }
+  systemctl() { case "$2" in greetd.service) printf '%s\n' "$case_greetd" ;; *) printf '%s\n' "$case_getty" ;; esac; }
+  check_greetd
+)
+! grep -Fq '[FAIL]' <<< "$(greetd_case '' not-found enabled)" || fail_test "check exigió greetd, que es opcional"
+! grep -Fq '[FAIL]' <<< "$(greetd_case 'greetd greetd-tuigreet' disabled enabled)" || fail_test "check exigió activar greetd"
+! grep -Fq '[FAIL]' <<< "$(greetd_case 'greetd greetd-tuigreet' enabled enabled)" || fail_test "check rechazó greetd activo"
+grep -Fq '[FAIL] greetd habilitado pero falta greetd-tuigreet' <<< "$(greetd_case greetd enabled enabled)" || fail_test "check no avisó que falta tuigreet"
+grep -Fq '[FAIL] getty@tty1 disabled' <<< "$(greetd_case 'greetd greetd-tuigreet' enabled disabled)" || fail_test "check no avisó que falta el login de respaldo"
+printf '[OK] check trata a greetd como opcional y cuida el login de respaldo\n'
+
 # PyRadio reescribe Icon= en su .desktop: check.sh lo tolera solo ahí y solo
 # en esa línea (auditoría 2026-11-28).
 (

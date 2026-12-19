@@ -126,6 +126,7 @@ agregá `--user` o `--yazi`):
 ./restore.sh --samba
 ./restore.sh --bootloader
 ./restore.sh --power
+./restore.sh --greetd
 ```
 
 `--zram` instala la configuración, pero el generador de systemd la aplica de
@@ -136,6 +137,9 @@ en caliente, porque eso puede desplazar temporalmente páginas de la swap.
 pide, y en esta sesión ninguno lo hace (Waybar lee la batería de `/sys`): sin
 habilitarlo, su acción con batería crítica (`/etc/UPower/UPower.conf`, al 2 %)
 nunca se ejecuta y el equipo se apaga de golpe. `check.sh` lo controla.
+
+`--greetd` instala una pantalla de inicio de sesión opcional, sin activarla.
+Antes de usarla conviene ensayarla: ver [greetd/README.md](greetd/README.md).
 
 `--samba` instala `cifs-utils` y el montaje automático de la carpeta compartida de
 la Mac mini de casa (`//192.168.1.10/compartido`) en `~/Compartido`: se monta al
@@ -213,6 +217,7 @@ anotalo en la lista de retirados (los tests lo controlan contra el historial).
 | `sysctl/` | Ajustes locales del kernel y swappiness |
 | `zram/` | Configuración de zram-generator para swap comprimido |
 | `samba/` | Unidades de systemd para montar la carpeta compartida de la Mac mini en `~/Compartido` |
+| `greetd/` | Pantalla de inicio de sesión opcional (greetd + tuigreet) |
 | `bootloader/` | Ejemplos de systemd-boot para revisión manual |
 | `docs/` | Inventario, decisiones, auditorías, paquetes y notas de recuperación |
 | `lib/system-files.sh` | Inventario compartido de archivos de sistema y enlace DNS |
