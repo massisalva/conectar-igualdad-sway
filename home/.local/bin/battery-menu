@@ -18,55 +18,91 @@ fi
 exec foot \
   --app-id battery-floating \
   --title "Batería" \
-  --override=main.font="JetBrainsMono Nerd Font:size=9.5" \
-  --override=main.pad=12x10 \
+  --override=main.pad=14x10 \
   --override=colors-dark.alpha=1.0 \
-  --window-size-chars=72x23 \
+  --window-size-chars=54x18 \
   -e bash -lc '
 found=0
+BLUE="\033[1;34m"
+GREEN="\033[1;32m"
+YELLOW="\033[1;33m"
+DIM="\033[2m"
+RESET="\033[0m"
+
+fmt_micro() {
+  local raw="$1" unit="$2"
+  awk -v v="$raw" -v u="$unit" "BEGIN { printf \"%.2f %s\", v / 1000000, u }"
+}
 
 for bat in /sys/class/power_supply/BAT*; do
   [ -d "$bat" ] || continue
   found=1
 
   name="$(basename "$bat")"
-  status="$(cat "$bat/status" 2>/dev/null)"
+  status_raw="$(cat "$bat/status" 2>/dev/null)"
   capacity="$(cat "$bat/capacity" 2>/dev/null)"
   health=""
+
+  case "$status_raw" in
+    Charging)       status="Cargando" ;;
+    Discharging)    status="Descargando" ;;
+    Full)           status="Completa" ;;
+    "Not charging") status="Conectada (sin cargar)" ;;
+    *)              status="${status_raw:-Desconocido}" ;;
+  esac
 
   if [ -r "$bat/energy_full_design" ] && [ -r "$bat/energy_full" ]; then
     design="$(cat "$bat/energy_full_design")"
     full="$(cat "$bat/energy_full")"
-
     if [ "$design" -gt 0 ] 2>/dev/null && [ "$full" -ge 0 ] 2>/dev/null; then
       health=$(( full * 100 / design ))
     fi
   elif [ -r "$bat/charge_full_design" ] && [ -r "$bat/charge_full" ]; then
     design="$(cat "$bat/charge_full_design")"
     full="$(cat "$bat/charge_full")"
-
     if [ "$design" -gt 0 ] 2>/dev/null && [ "$full" -ge 0 ] 2>/dev/null; then
       health=$(( full * 100 / design ))
     fi
   fi
 
-  printf "%s  |  %s  |  Carga: %s%%\n" "$name" "$status" "$capacity"
+  printf "${BLUE}󰁹  %s${RESET}  ${DIM}│${RESET}  %s  ${DIM}│${RESET}  ${GREEN}%s%%${RESET}\n" "$name" "$status" "${capacity:-?}"
   if [ -n "$health" ]; then
-    echo "Salud aprox.: ${health}%"
+    printf "   Salud estimada: ${YELLOW}%s%%${RESET}\n" "$health"
   fi
 
-  echo
-  echo "Datos técnicos:"
-  grep -H . "$bat"/{manufacturer,model_name,technology,cycle_count,voltage_now,power_now,current_now,energy_now,energy_full,energy_full_design,charge_now,charge_full,charge_full_design} 2>/dev/null \
-    | sed "s|$bat/||" \
-    | sed "s/:/: /"
-  echo
+  printf "\n${BLUE}Detalles técnicos${RESET}\n"
+  printf "${DIM}──────────────────────────────────────────${RESET}\n"
+
+  [ -r "$bat/manufacturer" ] && printf "  %-16s %s\n" "Fabricante:" "$(cat "$bat/manufacturer")"
+  [ -r "$bat/model_name" ]   && printf "  %-16s %s\n" "Modelo:" "$(cat "$bat/model_name")"
+  [ -r "$bat/technology" ]   && printf "  %-17s %s\n" "Tecnología:" "$(cat "$bat/technology")"
+  [ -r "$bat/cycle_count" ]  && printf "  %-16s %s\n" "Ciclos:" "$(cat "$bat/cycle_count")"
+  [ -r "$bat/voltage_now" ]  && printf "  %-16s %s\n" "Voltaje:" "$(fmt_micro "$(cat "$bat/voltage_now")" V)"
+  [ -r "$bat/current_now" ]  && printf "  %-16s %s\n" "Corriente:" "$(fmt_micro "$(cat "$bat/current_now")" A)"
+  [ -r "$bat/power_now" ]    && printf "  %-16s %s\n" "Potencia:" "$(fmt_micro "$(cat "$bat/power_now")" W)"
+
+  if [ -r "$bat/charge_now" ] && [ -r "$bat/charge_full" ]; then
+    c_now="$(fmt_micro "$(cat "$bat/charge_now")" Ah)"
+    c_full="$(fmt_micro "$(cat "$bat/charge_full")" Ah)"
+    printf "  %-16s %s / %s\n" "Carga actual:" "$c_now" "$c_full"
+  fi
+  if [ -r "$bat/charge_full_design" ]; then
+    printf "  %-16s %s\n" "Capacidad orig.:" "$(fmt_micro "$(cat "$bat/charge_full_design")" Ah)"
+  fi
+  if [ -r "$bat/energy_now" ] && [ -r "$bat/energy_full" ]; then
+    e_now="$(fmt_micro "$(cat "$bat/energy_now")" Wh)"
+    e_full="$(fmt_micro "$(cat "$bat/energy_full")" Wh)"
+    printf "  %-17s %s / %s\n" "Energía actual:" "$e_now" "$e_full"
+  fi
+  if [ -r "$bat/energy_full_design" ]; then
+    printf "  %-17s %s\n" "Energía orig.:" "$(fmt_micro "$(cat "$bat/energy_full_design")" Wh)"
+  fi
 done
 
 if [ "$found" -eq 0 ]; then
   echo "No se detectó batería en /sys/class/power_supply."
 fi
 
-echo
-read -rp "Presioná Enter para cerrar..." </dev/tty
+printf "\n${DIM}Presioná Enter para cerrar...${RESET}"
+read -r </dev/tty
 '

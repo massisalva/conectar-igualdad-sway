@@ -537,7 +537,7 @@ restore_user_files() {
       run gsettings set org.gnome.desktop.interface color-scheme prefer-dark
       run gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark
       run gsettings set org.gnome.desktop.interface icon-theme Qogir-Dark
-      run gsettings set org.gnome.desktop.interface font-name "Lexend 11"
+      run gsettings set org.gnome.desktop.interface font-name "Lexend 10"
       run gsettings set org.gnome.desktop.interface cursor-theme Breeze_Light
       run gsettings set org.gnome.desktop.interface cursor-size 24
     else
@@ -545,7 +545,7 @@ restore_user_files() {
       PENDING_USER+=$'\n  gsettings set org.gnome.desktop.interface color-scheme prefer-dark'
       PENDING_USER+=$'\n  gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark'
       PENDING_USER+=$'\n  gsettings set org.gnome.desktop.interface icon-theme Qogir-Dark'
-      PENDING_USER+=$'\n  gsettings set org.gnome.desktop.interface font-name '\''Lexend 11'\'''
+      PENDING_USER+=$'\n  gsettings set org.gnome.desktop.interface font-name '\''Lexend 10'\'''
       PENDING_USER+=$'\n  gsettings set org.gnome.desktop.interface cursor-theme Breeze_Light'
       PENDING_USER+=$'\n  gsettings set org.gnome.desktop.interface cursor-size 24'
     fi

@@ -23,8 +23,7 @@ fi
 exec foot \
   --app-id audio-floating \
   --title "Audio" \
-  --override=main.font="JetBrainsMono Nerd Font:size=8.5" \
-  --override=main.pad=6x4 \
+  --override=main.pad=10x8 \
   --override=colors-dark.alpha=1.0 \
-  --window-size-chars=92x28 \
+  --window-size-chars=76x16 \
   -e pulsemixer

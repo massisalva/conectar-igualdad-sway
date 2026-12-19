@@ -64,7 +64,7 @@ menu="$(
 
 choice="$(
   printf '%s\n' "$menu" \
-    | fuzzel --dmenu --width=46 --lines="${#sinks[@]}" --prompt="󰓃 Salida de audio: "
+    | fuzzel --dmenu --width=56 --lines="${#sinks[@]}" --prompt="󰓃  Salida de audio: "
 )" || exit 0  # Esc: fuzzel sale con 1 y no es un error.
 
 [ -n "$choice" ] || exit 0

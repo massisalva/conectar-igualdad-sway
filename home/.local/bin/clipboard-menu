@@ -16,7 +16,7 @@ confirm_wipe() {
   local answer
   answer="$(
     printf "No\nSí\n" |
-      fuzzel --dmenu --only-match --width=28 --lines=2 --prompt="󰀦 Vaciar historial: "
+      fuzzel --dmenu --only-match --width=30 --lines=2 --prompt="󰀦  Vaciar historial: "
   )" || return 1
   [ "$answer" = "Sí" ]
 }
@@ -44,7 +44,7 @@ if [ -z "$items" ]; then
   exit 0
 fi
 
-selected="$(printf "%s\n────────────\n󰃢  Limpiar historial" "$items" | fuzzel --dmenu --only-match --width=50 --lines=10 --prompt="󰅌 Portapapeles: ")" || exit 0
+selected="$(printf "%s\n──────────────────────────────────────────────\n󰃢  Limpiar historial" "$items" | fuzzel --dmenu --only-match --width=50 --lines=10 --prompt="󰅌  Portapapeles: ")" || exit 0
 
 case "$selected" in
   "󰃢  Limpiar historial")
@@ -52,7 +52,7 @@ case "$selected" in
     cliphist wipe
     notify_info "Historial borrado"
     ;;
-  "────────────"|"")
+  ──*|"")
     exit 0
     ;;
   *)
