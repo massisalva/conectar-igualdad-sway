@@ -997,6 +997,11 @@ check_managed_bin_extras() {
   for file in "$HOME"/.local/bin/*; do
     [ -f "$file" ] || [ -L "$file" ] || continue
     name="$(basename "$file")"
+    if [ -L "$file" ] && [ ! -e "$file" ]; then
+      warn "enlace simbólico roto en ~/.local/bin: $file"
+      extras=$((extras + 1))
+      continue
+    fi
     if [ ! -f "$ROOT_DIR/home/.local/bin/$name" ]; then
       if [ -f "$LOCAL_BIN_KEEP_FILE" ] && grep -Fqx -- "$name" "$LOCAL_BIN_KEEP_FILE"; then
         ok "herramienta externa preservada: $file"

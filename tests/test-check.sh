@@ -258,4 +258,17 @@ printf '[OK] check_nftables exige ejecución real y origen @trusted_lan_ipv4\n'
 )
 printf '[OK] check_same_system_file distingue archivo ausente de falta de permisos\n'
 
+(
+  source "$ROOT_DIR/check.sh"
+  d="$(mktemp -d)"
+  trap 'rm -rf "$d"' EXIT
+  mkdir -p "$d/.local/bin"
+  ln -s "$d/inexistente" "$d/.local/bin/roto"
+  HOME="$d"
+  out="$(check_managed_bin_extras)"
+  grep -Fq "[WARN] enlace simbólico roto en ~/.local/bin: $d/.local/bin/roto" <<< "$out" ||
+    fail_test "check_managed_bin_extras no detectó enlace simbólico roto: $out"
+)
+printf '[OK] check_managed_bin_extras detecta enlaces simbólicos rotos\n'
+
 printf 'Pruebas de check: OK\n'
