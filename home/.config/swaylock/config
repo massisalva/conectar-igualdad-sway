@@ -1,6 +1,4 @@
 color=11111b
-font=Lexend
-font-size=18
 
 ignore-empty-password
 disable-caps-lock-text
@@ -36,5 +34,5 @@ inside-caps-lock-color=1e1e2eff
 ring-caps-lock-color=cba6f7ff
 line-caps-lock-color=00000000
 text-caps-lock-color=00000000
-caps-lock-key-hl-color=cba6f7ff
+caps-lock-key-hl-color=a6e3a1ff
 caps-lock-bs-hl-color=f38ba8ff

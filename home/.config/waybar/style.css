@@ -26,7 +26,7 @@ tooltip {
   background-color: #1e1e2e;
   color: #cdd6f4;
   border: 2px solid #89b4fa;
-  border-radius: 14px;
+  border-radius: 12px;
 }
 
 tooltip label {
@@ -45,9 +45,9 @@ tooltip label {
 }
 
 #workspaces button {
-  padding: 1px 9px;
-  margin: 3px 1px;
-  color: #6c7086;
+  padding: 1px 8px;
+  margin: 2px 1px;
+  color: #9399b2;
   background: transparent;
   border-radius: 12px;
 }
@@ -99,7 +99,6 @@ tooltip label {
 #custom-launcher:hover,
 #custom-music:hover,
 #custom-disk:hover,
-#custom-dnd:hover,
 #clock:hover,
 #bluetooth:hover,
 #network:hover,
@@ -122,13 +121,27 @@ tooltip label {
 
 #custom-music {
   color: #a6e3a1;
-  margin-left: 7px;
+  margin-left: 6px;
   margin-right: 0px;
+}
+
+#custom-music.radio {
+  color: #cba6f7;
+}
+
+#custom-music.paused {
+  color: #9399b2;
+}
+
+#custom-music.empty {
+  background-color: transparent;
+  padding: 0px;
+  margin: 0px;
 }
 
 #mode {
   color: #f9e2af;
-  margin-left: 7px;
+  margin-left: 6px;
 }
 
 /* ------------------------------------------------------------
@@ -160,6 +173,11 @@ tooltip label {
   color: #11111b;
   background-color: #f9e2af;
   margin-right: 6px;
+}
+
+#custom-dnd:hover {
+  color: #11111b;
+  background-color: #fab387;
 }
 
 #custom-dnd.inactive {
@@ -218,6 +236,11 @@ tooltip label {
   background-color: #f38ba8;
 }
 
+#custom-battery.critical:hover {
+  color: #11111b;
+  background-color: #eba0ac;
+}
+
 #custom-battery.plugged {
   color: #89b4fa;
 }
@@ -231,11 +254,11 @@ tooltip label {
 }
 
 #custom-battery.unknown {
-  color: #6c7086;
+  color: #9399b2;
 }
 
 #pulseaudio.muted {
-  color: #6c7086;
+  color: #9399b2;
 }
 
 #network.disconnected {
@@ -243,13 +266,13 @@ tooltip label {
 }
 
 #network.disabled {
-  color: #6c7086;
+  color: #9399b2;
 }
 
 #bluetooth.disabled,
 #bluetooth.off,
 #bluetooth.no-controller {
-  color: #6c7086;
+  color: #9399b2;
 }
 
 #custom-disk.idle {

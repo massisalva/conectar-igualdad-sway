@@ -3,7 +3,7 @@ font=Lexend 10.5
 background-color=#11111b
 text-color=#cdd6f4
 border-color=#89b4fa
-progress-color=over #1e1e2e
+progress-color=over #313244
 
 border-size=2
 border-radius=12
@@ -13,7 +13,7 @@ margin=8
 outer-margin=8
 
 width=330
-height=90
+height=130
 
 default-timeout=4500
 max-visible=4

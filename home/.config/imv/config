@@ -1,0 +1,8 @@
+# imv - Catppuccin Mocha + Lexend
+[options]
+background = 1e1e2e
+overlay_font = Lexend:11
+overlay_text_color = cdd6f4
+overlay_background_color = 11111b
+overlay_background_alpha = e6
+overlay_position_bottom = true

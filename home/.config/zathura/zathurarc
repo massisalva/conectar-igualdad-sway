@@ -1,0 +1,45 @@
+# Zathura - Catppuccin Mocha + Lexend
+set font "Lexend 10"
+set selection-clipboard clipboard
+set window-title-basename true
+set statusbar-home-tilde true
+
+set default-bg "#1e1e2e"
+set default-fg "#cdd6f4"
+
+set statusbar-bg "#181825"
+set statusbar-fg "#cdd6f4"
+
+set inputbar-bg "#181825"
+set inputbar-fg "#cdd6f4"
+
+set notification-bg "#11111b"
+set notification-fg "#cdd6f4"
+set notification-error-bg "#11111b"
+set notification-error-fg "#f38ba8"
+set notification-warning-bg "#11111b"
+set notification-warning-fg "#f9e2af"
+
+set completion-bg "#1e1e2e"
+set completion-fg "#cdd6f4"
+set completion-group-bg "#181825"
+set completion-group-fg "#89b4fa"
+set completion-highlight-bg "#313244"
+set completion-highlight-fg "#cdd6f4"
+
+set index-bg "#1e1e2e"
+set index-fg "#cdd6f4"
+set index-active-bg "#313244"
+set index-active-fg "#89b4fa"
+
+set highlight-color "rgba(137, 180, 250, 0.45)"
+set highlight-active-color "rgba(166, 227, 161, 0.55)"
+
+set render-loading-bg "#1e1e2e"
+set render-loading-fg "#cdd6f4"
+
+# Recolor activable a mano con Ctrl+R
+set recolor false
+set recolor-keephue true
+set recolor-lightcolor "#1e1e2e"
+set recolor-darkcolor "#cdd6f4"

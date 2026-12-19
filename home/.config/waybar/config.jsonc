@@ -18,7 +18,8 @@
 
   "custom/music": {
     "exec": "~/.local/bin/waybar-music --watch",
-    "return-type": "text",
+    "return-type": "json",
+    "format": "{}",
     "escape": true,
     "on-click": "~/.local/bin/waybar-music --open",
     "on-click-right": "~/.local/bin/waybar-music --toggle",
@@ -36,8 +37,8 @@
 
   "clock": {
     "locale": "es_AR.UTF-8",
-    "format": " {:L%a %d · %H:%M}",
-    "format-alt": " {:L%A %d de %B de %Y · %H:%M}",
+    "format": "{:L%a %d · %H:%M}",
+    "format-alt": "{:L%A %d de %B de %Y · %H:%M}",
     "tooltip-format": "<tt>{calendar}</tt>"
   },
 
@@ -63,6 +64,7 @@
   "custom/disk": {
     "exec": "~/.local/bin/disk-status",
     "return-type": "json",
+    "escape": true,
     "interval": 60,
     "format": "{}",
     "on-click": "~/.local/bin/disk-manager",
@@ -70,12 +72,13 @@
   },
 
   "bluetooth": {
+    "max-length": 18,
     "format": "󰂯",
     "format-connected": "󰂱  {device_alias}",
-    "format-connected-battery": "󰂱  {device_alias}    {device_battery_percentage}%",
-    "format-disabled": "󰂲  apagado",
-    "format-off": "󰂲  apagado",
-    "format-no-controller": "󰂲  sin BT",
+    "format-connected-battery": "󰂱  {device_alias}  󰁹 {device_battery_percentage}%",
+    "format-disabled": "󰂲  Apagado",
+    "format-off": "󰂲  Apagado",
+    "format-no-controller": "󰂲  Sin BT",
     "tooltip-format": "Bluetooth: {status}\nControlador: {controller_alias}\nClick para abrir bluetui",
     "tooltip-format-connected": "Conectado: {device_alias}\nControlador: {controller_alias}\nClick para abrir bluetui",
     "tooltip-format-connected-battery": "Conectado: {device_alias}\nBatería: {device_battery_percentage}%\nControlador: {controller_alias}\nClick para abrir bluetui",
@@ -84,6 +87,7 @@
   },
 
   "network": {
+    "max-length": 16,
     "format-wifi": "󰤨  {essid}",
     "format-disconnected": "󰤭  Sin red",
     "tooltip-format-wifi": "Red: {essid}\nInterfaz: {ifname}\nIP: {ipaddr}\nSeñal: {signalStrength}%",
@@ -93,7 +97,7 @@
 
   "pulseaudio": {
     "format": "{icon}  {volume}%",
-    "format-muted": "󰝟  silenciado",
+    "format-muted": "󰝟  Silenciado",
     "format-icons": {
       "default": ["󰕿", "󰖀", "󰕾"]
     },
@@ -119,7 +123,7 @@
     "tooltip": true
   },
   "custom/power": {
-    "format": "⏻",
+    "format": "󰐥",
     "on-click": "~/.local/bin/power-menu",
     "tooltip": true,
     "tooltip-format": "Opciones de energía"
