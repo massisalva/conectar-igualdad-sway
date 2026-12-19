@@ -66,9 +66,17 @@ Revisión integral en tres bloques (sistema y errores, sistema en vivo, cuestió
 
 ---
 
-## Verificación final
+## Verificación final y cierre
 
+- **Commits aplicados en `main`:**
+  - `ac7c717` — `fix(restore,check): preservar XDG, endurecer rollback y ampliar checks (auditoría 2026-12-19)`
+  - `d145888` — `style(theme): pulido visual Full Mocha en Waybar, overlays, Kvantum y utilidades`
+  - `c8906e9` — `fix(scripts,session): arreglar audio-output-menu, MIME, glifos y robustez de sesión`
+  - `6d3eb84` — `docs: actualizar inventario, decisiones, paquetes y auditoría 2026-12-19`
+- **Detalle del estado en vivo y actualización:** ver [auditoria-sistema-2026-12-19.md](auditoria-sistema-2026-12-19.md).
 - `./tests/run-all.sh`: OK (sintaxis Bash, TOML, ShellCheck `-S warning`, 5 suites).
 - `python tests/test-wallpaper-sway.py`: OK (3/3 casos con Sway real aislado).
-- `./check.sh` en vivo (sin `--sudo`): **0 fallos** (solo las advertencias esperables por falta de `sudo`, `agy.*.old` en ejecución y repo con cambios locales previos al commit).
+- `./check.sh` en vivo (sin `--sudo`): **0 fallos**; controles privilegiados (`polkit/`, `bootloader/`, `sshd`, `nftables`, `journal`, `SMART`) certificados vía `pkexec`.
 - Deshacer archivos de usuario: `./restore.sh --rollback backups/restore-20261219-112453-399128091-95559`.
+
+**Queda cerrada la auditoría 2026-12-19: resta reiniciar para levantar `linux-zen 7.3.9-zen1-1-zen`, borrar `~/.local/bin/agy.1797688111720302424.old` y validar visualmente la sesión nueva.**
