@@ -50,9 +50,9 @@ gsettings anterior con `Adwaita-dark`.
 El usuario aclaró que quería cambiar los iconos, no la paleta. Se restauró
 Adwaita-dark y el CSS de Thunar Mocha desde el backup anterior. Qogir como
 tema GTK quedó inactivo y se retiró `home/.local/share/themes/Qogir-Dark/`.
-GTK 3/4, qt6ct, Fuzzel y Mako usan iconos `Qogir-Dark` (con
-`Papirus-Dark` como respaldo en Mako); Lexend y el cursor `Breeze_Light` se
-mantienen.
+GTK 3/4, qt6ct, Fuzzel y Mako usan iconos `Qogir-Dark`; Lexend y el cursor
+`Breeze_Light` se mantienen. Papirus se desinstaló el 2026-12-19: ya no es el
+respaldo de Mako, y las menciones de más arriba son historia.
 
 El tema de iconos se gestiona mediante el paquete `qogir-icon-theme` en AUR
 (`docs/pkglist-aur.txt`), y los paquetes de Thunar (`thunar`, `tumbler`,

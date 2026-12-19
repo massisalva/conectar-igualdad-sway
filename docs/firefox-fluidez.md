@@ -2,6 +2,10 @@
 
 Fecha de revision: 2026-07-07.
 
+Nota del 2026-12-19: `libva-utils`, el paquete que trae `vainfo`, se desinstalo
+por falta de uso. La aceleracion no depende de el, sino de `intel-media-driver`.
+Para repetir la prueba con `vainfo`: `sudo pacman -S --asdeps libva-utils`.
+
 ## Diagnostico local
 
 - Perfil activo: `~/.config/mozilla/firefox/krm5yfi5.default-release`.
