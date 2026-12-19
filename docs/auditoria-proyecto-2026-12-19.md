@@ -109,4 +109,4 @@ Auditoría de los cambios del día, con arreglos aprobados por Maxi etapa por et
 - **Captura:** se tapó el nombre de la red Wi-Fi en `docs/media/escritorio.png`.
 - **Documentos:** `thunar.md` y `firefox-fluidez.md` aclaran que Papirus y `libva-utils` ya no están instalados.
 - **Se deja como está:** con `KillMode=process`, al reiniciar Waybar puede quedar suelto un `sleep` de `waybar-music` por unos segundos.
-- **Sin verificar:** los controles que piden `sudo`, después del reinicio (`./check.sh --system --sudo`).
+- **Controles con `sudo` después del reinicio:** Maxi corrió `./check.sh --system --sudo`: 0 fallos y 2 avisos (6 entradas en el journal, 4 de firmware/BIOS ya documentadas y 2 de fuzzel abierto dos veces; y commits sin subir). polkit, arranque, SSH y nftables coinciden con el repo.
