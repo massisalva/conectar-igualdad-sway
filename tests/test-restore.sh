@@ -176,9 +176,30 @@ grep -Fq 'sudo systemctl restart nftables.service' "$TEST_ROOT/nft-dry-run" || \
   fail "reinstalar nftables no aplicaría las reglas nuevas"
 ok "reinstalación de nftables aplica las reglas nuevas"
 
-grep -Fq 'No ejecutes restore.sh como root' "$ROOT_DIR/restore.sh" || \
-  fail "restore no protege la ejecución como root"
-ok "restore protege los pasos de usuario frente a root"
+# Root simulado con un espacio de nombres (unshare -r): EUID es 0 pero sin permisos
+# reales. Antes solo se buscaba el texto del mensaje y no se notó que --rollback
+# se salteaba el control (auditoría 2026-12-19).
+if unshare -r true 2>/dev/null; then
+  root_home="$TEST_ROOT/root-home"
+  root_backup="$TEST_ROOT/root-backup"
+  mkdir -p "$root_home" "$root_backup"
+  printf 'intacto\n' > "$root_home/marker"
+  printf 'missing\t%s/marker\n' "$root_home" > "$root_backup/manifest.tsv"
+  for root_args in "--rollback $root_backup" "--no-yazi"; do
+    # shellcheck disable=SC2086  # opciones separadas a propósito
+    if HOME="$root_home" PATH="$MOCK_BIN:$PATH" RESTORE_BACKUP_ROOT="$TEST_ROOT/root-backups" \
+      unshare -r "$ROOT_DIR/restore.sh" $root_args -y > "$TEST_ROOT/root-out" 2>&1; then
+      fail "restore.sh aceptó correr como root: $root_args"
+    fi
+    grep -Fq 'No ejecutes restore.sh' "$TEST_ROOT/root-out" ||
+      fail "restore.sh falló como root por otra causa ($root_args): $(cat "$TEST_ROOT/root-out")"
+    [ "$(cat "$root_home/marker" 2>/dev/null)" = intacto ] && [ ! -e "$root_home/.config" ] ||
+      fail "restore.sh modificó HOME como root: $root_args"
+  done
+  ok "restore y rollback se niegan a correr como root sin tocar HOME"
+else
+  printf '[SKIP] control de root: unshare -r no está disponible\n'
+fi
 
 dry_home="$TEST_ROOT/dry-home"
 HOME="$dry_home" PATH="$MOCK_BIN:$PATH" RESTORE_BACKUP_ROOT="$TEST_ROOT/dry-backups" \

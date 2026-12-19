@@ -863,6 +863,13 @@ if [ "$DO_ROLLBACK" -eq 1 ]; then
     log "--rollback no puede combinarse con otras opciones de restauración"
     exit 2
   fi
+  # Este bloque sale antes del control general de root: necesita el suyo. Como root,
+  # los archivos recuperados en $HOME podrían quedar con otro dueño.
+  if [ "$EUID" -eq 0 ]; then
+    log "No ejecutes restore.sh --rollback como root: correlo como tu usuario."
+    log "El script pedirá sudo solo para los archivos de sistema."
+    exit 1
+  fi
   rollback_backup "$ROLLBACK_DIR"
   exit 0
 fi
