@@ -25,6 +25,7 @@ PRUNE=0
 BACKUP_ENABLED=1
 BACKUP_DIR=""
 BACKUP_ROOT="${RESTORE_BACKUP_ROOT:-$ROOT_DIR/backups}"
+DO_ROLLBACK=0
 ROLLBACK_DIR=""
 LOCAL_BIN_KEEP_FILE="$ROOT_DIR/docs/local-bin-keep.txt"
 LOCAL_BIN_RETIRED_FILE="$ROOT_DIR/docs/local-bin-retired.txt"
@@ -195,13 +196,25 @@ validate_hardened_targets() {
 }
 
 validate_rollback() {
-  local dir="$1" state target backup_file
+  local dir="$1" state target backup_file sym
+  local -a created_symlinks=()
   while IFS=$'\t' read -r state target || [ -n "$state$target" ]; do
     if [ -z "$target" ] || ! is_allowed_target "$target"; then
       log "Ruta no permitida en el manifiesto: $target"
       return 1
     fi
     validate_user_parent "$target" || return 1
+    # Evitar encadenamiento de enlaces simbólicos dentro del mismo manifiesto:
+    # si una entrada anterior restaura un symlink, ninguna posterior puede
+    # atravesarlo como directorio padre (auditoría 2026-12-19).
+    for sym in "${created_symlinks[@]}"; do
+      case "$target" in
+        "$sym"/*)
+          log "Ruta atraviesa un enlace restaurado en el mismo manifiesto: $target"
+          return 1
+          ;;
+      esac
+    done
     backup_file="$dir/files$target"
     case "$state" in
       present)
@@ -209,6 +222,9 @@ validate_rollback() {
             { [ -d "$target" ] && [ ! -L "$target" ]; }; then
           log "Archivo de rollback ausente o destino incompatible: $target"
           return 1
+        fi
+        if [ -L "$backup_file" ]; then
+          created_symlinks+=("$target")
         fi
         ;;
       missing)
@@ -304,6 +320,7 @@ rollback_backup() {
       log "Ruta no permitida en el manifiesto: $target"
       return 1
     fi
+    validate_user_parent "$target" || return 1
     backup_file="$dir/files$target"
 
     case "$state" in
@@ -441,7 +458,10 @@ restore_user_files() {
     done < <(find "$source/.local/bin" -maxdepth 1 -type f -print0)
   fi
 
-  if [ -d "$HOME/.ssh" ]; then
+  if [ "$DRY_RUN" -eq 1 ] && [ ! -d "$HOME/.ssh" ] && [ -d "$source/.ssh" ]; then
+    log "Ajustando permisos de ~/.ssh"
+    printf '+ chmod 700 %q\n' "$HOME/.ssh"
+  elif [ -d "$HOME/.ssh" ]; then
     if ! mode_is "$HOME/.ssh" 700; then
       log "Ajustando permisos de ~/.ssh"
       backup_directory_mode "$HOME/.ssh"
@@ -453,6 +473,21 @@ restore_user_files() {
       run chmod 600 "$HOME/.ssh/authorized_keys"
     fi
   fi
+
+  # Crear las carpetas XDG declaradas antes de xdg-user-dirs-update: en un
+  # $HOME nuevo, si user-dirs.dirs ya existe pero las carpetas no, la utilidad
+  # cree que el usuario las borró y las reasigna a "$HOME/" (auditoría 2026-12-19).
+  log "Asegurando carpetas XDG"
+  run mkdir -p \
+    "$HOME/Escritorio" \
+    "$HOME/Descargas" \
+    "$HOME/Plantillas" \
+    "$HOME/Público" \
+    "$HOME/Documentos" \
+    "$HOME/Música" \
+    "$HOME/Imágenes" \
+    "$HOME/Vídeos" \
+    "$HOME/Proyectos"
 
   if command -v xdg-user-dirs-update >/dev/null 2>&1; then
     log "Actualizando carpetas XDG"
@@ -499,12 +534,20 @@ restore_user_files() {
   if command -v gsettings >/dev/null 2>&1; then
     if [ "$user_bus" -eq 1 ]; then
       log "Aplicando preferencias GTK/Wayland (gsettings)"
+      run gsettings set org.gnome.desktop.interface color-scheme prefer-dark
       run gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark
       run gsettings set org.gnome.desktop.interface icon-theme Qogir-Dark
+      run gsettings set org.gnome.desktop.interface font-name "Lexend 11"
+      run gsettings set org.gnome.desktop.interface cursor-theme Breeze_Light
+      run gsettings set org.gnome.desktop.interface cursor-size 24
     else
       log "AVISO: sin bus de usuario; no aplico las preferencias de gsettings"
+      PENDING_USER+=$'\n  gsettings set org.gnome.desktop.interface color-scheme prefer-dark'
       PENDING_USER+=$'\n  gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark'
       PENDING_USER+=$'\n  gsettings set org.gnome.desktop.interface icon-theme Qogir-Dark'
+      PENDING_USER+=$'\n  gsettings set org.gnome.desktop.interface font-name '\''Lexend 11'\'''
+      PENDING_USER+=$'\n  gsettings set org.gnome.desktop.interface cursor-theme Breeze_Light'
+      PENDING_USER+=$'\n  gsettings set org.gnome.desktop.interface cursor-size 24'
     fi
   fi
 
@@ -652,7 +695,13 @@ install_sshd_config() {
   fi
   [ -z "$saved" ] || sudo rm -rf -- "$saved"
   SSHD_SAVED=""
-  run sudo systemctl reload sshd.service
+  if [ "$DRY_RUN" -eq 1 ]; then
+    run sudo systemctl reload sshd.service
+  elif sudo systemctl is-active --quiet sshd.service; then
+    run sudo systemctl reload sshd.service
+  else
+    log "AVISO: sshd.service no está activo; configuración instalada sin recargar el servicio"
+  fi
 }
 
 install_nftables_config() {
@@ -691,6 +740,7 @@ install_iwd_config() {
 
   log "Habilitando el gestor Wi-Fi iwd"
   run sudo systemctl enable --now iwd.service
+  log "Nota: si modificaste /etc/iwd/main.conf y iwd ya estaba corriendo, reiniciá iwd.service para aplicar el cambio."
 }
 
 install_sysctl_config() {
@@ -795,7 +845,8 @@ while [ "$#" -gt 0 ]; do
     --prune) PRUNE=1 ;;
     --no-backup) BACKUP_ENABLED=0 ;;
     --rollback)
-      [ "$#" -ge 2 ] || { log "--rollback requiere un directorio"; exit 2; }
+      [ "$#" -ge 2 ] && [ -n "$2" ] || { log "--rollback requiere un directorio no vacío"; exit 2; }
+      DO_ROLLBACK=1
       ROLLBACK_DIR="$2"
       shift
       ;;
@@ -806,6 +857,15 @@ while [ "$#" -gt 0 ]; do
   esac
   shift
 done
+
+if [ "$DO_ROLLBACK" -eq 1 ]; then
+  if [ "$PIECES_REQUESTED" -eq 1 ] || [ "$PRUNE" -eq 1 ] || [ -n "$RESTORE_USER" ] || [ -n "$INSTALL_YAZI" ]; then
+    log "--rollback no puede combinarse con otras opciones de restauración"
+    exit 2
+  fi
+  rollback_backup "$ROLLBACK_DIR"
+  exit 0
+fi
 
 # Pedir solo piezas (p. ej. ./restore.sh --power) no restaura $HOME ni Yazi:
 # antes lo hacía sin avisar (auditoría 2026-11-20, H6). Sin piezas, o con
@@ -832,11 +892,6 @@ if [ "$EUID" -eq 0 ] && { [ "$RESTORE_USER" -eq 1 ] || [ "$INSTALL_AUR" -eq 1 ] 
   log "No ejecutes restore.sh como root: la restauración de usuario, Yazi y yay deben correr como tu usuario."
   log "Usá ./restore.sh --all -y; el script pedirá sudo solo para los pasos administrativos."
   exit 1
-fi
-
-if [ -n "$ROLLBACK_DIR" ]; then
-  rollback_backup "$ROLLBACK_DIR"
-  exit 0
 fi
 
 [ "$INSTALL_PACKAGES" -eq 1 ] && install_pacman_packages

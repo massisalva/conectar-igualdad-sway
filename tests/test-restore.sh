@@ -379,4 +379,76 @@ grep -Fq 'Para volver atrás los archivos' <<< "$nobus_out" ||
   fail "restore.sh no mostró la ruta de rollback sin bus de usuario (H6)"
 ok "restore.sh termina y avisa lo pendiente aunque no haya bus de usuario"
 
+# Auditoría 2026-12-19 (1.3): en un HOME limpio con el xdg-user-dirs-update real,
+# las carpetas XDG se crean antes y user-dirs.dirs no se reescribe a "$HOME/".
+if command -v xdg-user-dirs-update >/dev/null 2>&1; then
+  fresh_home="$TEST_ROOT/fresh-xdg-home"
+  fresh_bin="$TEST_ROOT/fresh-xdg-bin"
+  mkdir -p "$fresh_home" "$fresh_bin"
+  for tool in gsettings mpd systemctl; do
+    ln -s "$MOCK_BIN/$tool" "$fresh_bin/$tool"
+  done
+  HOME="$fresh_home" XDG_CONFIG_HOME="$fresh_home/.config" \
+    PATH="$fresh_bin:$PATH" RESTORE_BACKUP_ROOT="$TEST_ROOT/fresh-xdg-backups" \
+    "$ROOT_DIR/restore.sh" --no-yazi -y >/dev/null
+  cmp -s "$ROOT_DIR/home/.config/user-dirs.dirs" "$fresh_home/.config/user-dirs.dirs" ||
+    fail "restore.sh dejó que xdg-user-dirs-update corrompiera user-dirs.dirs en un HOME nuevo"
+  for d in Escritorio Descargas Plantillas Público Documentos Música Imágenes Vídeos Proyectos; do
+    [ -d "$fresh_home/$d" ] || fail "restore.sh no creó la carpeta XDG $d en un HOME nuevo"
+  done
+  ok "restore.sh preserva user-dirs.dirs y crea las carpetas XDG en un HOME nuevo"
+fi
+
+# Auditoría 2026-12-19 (2.1): encadenamiento de symlinks dentro de un manifiesto
+# de rollback no puede escapar de HOME.
+chain_backup="$TEST_ROOT/chain-backup"
+chain_home="$TEST_ROOT/chain-home"
+mkdir -p "$chain_backup/files$chain_home" "$chain_home"
+printf 'intacto-chain\n' > "$TEST_ROOT/outside/chain-target"
+ln -s "$TEST_ROOT/outside" "$chain_backup/files$chain_home/hop"
+printf 'present\t%s/hop\nmissing\t%s/hop/chain-target\n' "$chain_home" "$chain_home" > "$chain_backup/manifest.tsv"
+if HOME="$chain_home" PATH="$MOCK_BIN:$PATH" \
+  "$ROOT_DIR/restore.sh" --rollback "$chain_backup" -y >/dev/null 2>&1; then
+  fail "rollback permitió encadenar un symlink dentro del mismo manifiesto"
+fi
+[ -f "$TEST_ROOT/outside/chain-target" ] || fail "rollback borró un archivo externo por symlink encadenado"
+[ ! -L "$chain_home/hop" ] || fail "rollback dejó el symlink creado tras rechazar el manifiesto"
+ok "rollback bloquea el encadenamiento de symlinks dentro del manifiesto"
+
+# Auditoría 2026-12-19 (2.2): --sshd con sshd.service inactivo instala sin abortar.
+: > "$TEST_SYSTEMCTL_LOG"
+HOME="$TEST_HOME" PATH="$sshd_bin:$MOCK_BIN:$PATH" RESTORE_SSHD_DIR="$sshd_dir" \
+  RESTORE_BACKUP_ROOT="$TEST_ROOT/sshd-backups" SSHD_STATUS=0 TEST_SYSTEMCTL_SSHD_INACTIVE=1 \
+  "$ROOT_DIR/restore.sh" --no-user --no-yazi --sshd -y >/dev/null ||
+  fail "restore --sshd abortó con sshd.service inactivo"
+! grep -q 'reload sshd.service' "$TEST_SYSTEMCTL_LOG" ||
+  fail "restore --sshd intentó recargar sshd.service estando inactivo"
+ok "restore --sshd no aborta cuando sshd.service está inactivo"
+
+# Auditoría 2026-12-19 (2.3): --rollback vacío o mezclado con piezas falla sin tocar HOME.
+empty_rb_home="$TEST_ROOT/empty-rb-home"
+mkdir -p "$empty_rb_home"
+if HOME="$empty_rb_home" PATH="$MOCK_BIN:$PATH" RESTORE_BACKUP_ROOT="$TEST_ROOT/empty-rb-backups" \
+  "$ROOT_DIR/restore.sh" --rollback "" -y >/dev/null 2>&1; then
+  fail "--rollback vacío no falló"
+fi
+[ ! -e "$empty_rb_home/.config" ] || fail "--rollback vacío restauró HOME en lugar de fallar"
+if HOME="$TEST_HOME" PATH="$MOCK_BIN:$PATH" \
+  "$ROOT_DIR/restore.sh" --rollback "$backup" --polkit -y >/dev/null 2>&1; then
+  fail "--rollback combinado con --polkit no falló"
+fi
+ok "--rollback rechaza argumento vacío y combinaciones con piezas"
+
+# Auditoría 2026-12-19 (2.4): gsettings aplica las 6 claves visuales.
+gsettings_log="$TEST_ROOT/gsettings.log"
+: > "$gsettings_log"
+HOME="$TEST_ROOT/gsettings-home" PATH="$MOCK_BIN:$PATH" \
+  RESTORE_BACKUP_ROOT="$TEST_ROOT/gsettings-backups" TEST_GSETTINGS_LOG="$gsettings_log" \
+  "$ROOT_DIR/restore.sh" --no-yazi -y >/dev/null
+for key in color-scheme gtk-theme icon-theme font-name cursor-theme cursor-size; do
+  grep -Fq "set org.gnome.desktop.interface $key " "$gsettings_log" ||
+    fail "restore.sh no configuró gsettings $key"
+done
+ok "restore.sh reproduce las 6 preferencias de gsettings"
+
 printf 'Pruebas de restore: OK\n'

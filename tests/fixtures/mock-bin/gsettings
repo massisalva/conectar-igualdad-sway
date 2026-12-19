@@ -1,3 +1,6 @@
 #!/usr/bin/env bash
 [ "${TEST_SYSTEMCTL_NO_USER_BUS:-0}" != 1 ] || exit 1
+if [ -n "${TEST_GSETTINGS_LOG:-}" ]; then
+  printf '%s\n' "$*" >> "$TEST_GSETTINGS_LOG"
+fi
 exit 0

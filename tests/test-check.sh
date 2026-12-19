@@ -15,6 +15,14 @@ health_case() (
   source "$ROOT_DIR/check.sh"
   STRICT_SYSTEM=1
   systemctl() {
+    if [ "${1:-}" = --user ]; then
+      case "$scenario" in
+        failed-queries) printf 'error\n'; return 1 ;;
+        unhealthy) printf 'user-broken.service loaded failed failed UserTest\n' ;;
+        *) return 0 ;;
+      esac
+      return
+    fi
     case "$scenario" in
       failed-queries) return 1 ;;
       unhealthy) printf 'broken.service loaded failed failed Test\n' ;;
@@ -49,19 +57,21 @@ grep -Fq '[FAIL] no pude consultar el journal' <<< "$out" || fail_test "check no
 if grep -Eq '\[OK\] (sin unidades|journal)' <<< "$out"; then
   fail_test "check dio un resultado saludable con consultas fallidas"
 fi
-grep -Fq 'TOTAL_FAILS=2 TOTAL_WARNS=0' <<< "$out" || fail_test "check no contó las consultas fallidas"
+grep -Fq 'TOTAL_FAILS=3 TOTAL_WARNS=0' <<< "$out" || fail_test "check no contó las consultas fallidas"
 printf '[OK] consultas fallidas no se confunden con resultados vacíos\n'
 
 out="$(health_case healthy)"
 grep -Fq '[OK] sin unidades de sistema fallidas' <<< "$out" || fail_test "check rechazó una lista vacía válida de unidades"
+grep -Fq '[OK] sin unidades de usuario fallidas' <<< "$out" || fail_test "check rechazó una lista vacía válida de unidades de usuario"
 grep -Fq '[OK] journal del arranque sin errores' <<< "$out" || fail_test "check rechazó un journal vacío válido"
 grep -Fq 'TOTAL_FAILS=0 TOTAL_WARNS=0' <<< "$out" || fail_test "check reportó errores en el caso saludable"
 printf '[OK] consultas correctas y vacías conservan el resultado saludable\n'
 
 out="$(health_case unhealthy)"
 grep -Fq '[FAIL] 1 unidades de sistema fallidas' <<< "$out" || fail_test "check no contó la unidad fallida"
+grep -Fq '[FAIL] 1 unidades de usuario fallidas' <<< "$out" || fail_test "check no contó la unidad de usuario fallida"
 grep -Fq '[WARN] 2 entradas de error en el journal' <<< "$out" || fail_test "check no contó eventos JSON individuales"
-grep -Fq 'TOTAL_FAILS=1 TOTAL_WARNS=1' <<< "$out" || fail_test "check no contabilizó los problemas reales"
+grep -Fq 'TOTAL_FAILS=2 TOTAL_WARNS=1' <<< "$out" || fail_test "check no contabilizó los problemas reales"
 printf '[OK] unidades fallidas y errores JSON se contabilizan correctamente\n'
 
 out="$(health_case no-privileges)"
@@ -183,5 +193,69 @@ printf '[OK] check controla que UPower actúe con batería crítica\n'
     fail_test "check toleró Icon= en un .desktop que no es el de PyRadio"
 )
 printf '[OK] check tolera solo el Icon= que PyRadio reescribe en su .desktop\n'
+
+# Auditoría 2026-12-19 (2.5): check_iwd controla is-active sin abortar bajo set -e,
+# check_nftables exige que el oneshot haya corrido y que @trusted_lan_ipv4 esté en la regla,
+# y check_same_system_file distingue archivo ausente en carpeta legible.
+(
+  source "$ROOT_DIR/check.sh"
+  STRICT_SYSTEM=1
+  check_system_group() { :; }
+  pacman() { return 1; }
+  systemctl() {
+    case "$1" in
+      is-enabled) printf 'enabled\n'; return 0 ;;
+      is-active) printf 'inactive\n'; return 3 ;;
+    esac
+  }
+  out="$(check_iwd)"
+  grep -Fq '[FAIL] iwd.service no está habilitado/activo' <<< "$out" ||
+    fail_test "check_iwd no detectó servicio inactivo"
+)
+printf '[OK] check_iwd verifica estado activo sin abortar bajo set -e\n'
+
+(
+  source "$ROOT_DIR/check.sh"
+  STRICT_SYSTEM=1
+  check_system_group() { :; }
+  has_cmd() { return 0; }
+  sudo_check() { return 1; }
+  systemctl() {
+    printf 'ActiveState=inactive\nSubState=dead\nResult=success\nUnitFileState=enabled\nExecMainStartTimestampMonotonic=0\n'
+  }
+  out="$(check_nftables)"
+  grep -Fq '[FAIL] nftables no está aplicado o habilitado' <<< "$out" ||
+    fail_test "check_nftables certificó una unidad oneshot nunca iniciada"
+)
+(
+  source "$ROOT_DIR/check.sh"
+  STRICT_SYSTEM=1
+  check_system_group() { :; }
+  has_cmd() { return 0; }
+  systemctl() {
+    printf 'ActiveState=inactive\nSubState=dead\nResult=success\nUnitFileState=enabled\nExecMainStartTimestampMonotonic=12345\n'
+  }
+  sudo_check() {
+    case "$1" in
+      true) return 0 ;;
+      nft) printf 'table inet filter {\n  set trusted_lan_ipv4 { elements = { 192.168.1.0/24 } }\n  chain input { type filter hook input priority 0; policy drop;\n    tcp dport 22 accept\n  }\n  chain forward { type filter hook forward priority 0; policy drop; }\n  chain output { type filter hook output priority 0; policy accept; }\n}\n' ;;
+    esac
+  }
+  out="$(check_nftables)"
+  grep -Fq '[FAIL] nftables vivo no confirma: SSH permitido solo desde LAN confiable' <<< "$out" ||
+    fail_test "check_nftables aceptó puerto 22 abierto sin @trusted_lan_ipv4"
+)
+printf '[OK] check_nftables exige ejecución real y origen @trusted_lan_ipv4\n'
+
+(
+  source "$ROOT_DIR/check.sh"
+  d="$(mktemp -d)"
+  trap 'rm -rf "$d"' EXIT
+  printf 'x\n' > "$d/repo"
+  out="$(check_same_system_file "$d/repo" "$d/ausente" fail)"
+  grep -Fq "[FAIL] falta activo: $d/ausente" <<< "$out" ||
+    fail_test "check_same_system_file no distinguió archivo faltante en carpeta legible: $out"
+)
+printf '[OK] check_same_system_file distingue archivo ausente de falta de permisos\n'
 
 printf 'Pruebas de check: OK\n'

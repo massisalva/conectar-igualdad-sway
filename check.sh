@@ -152,6 +152,11 @@ check_same_system_file() {
     return
   fi
 
+  if [ -r "$(dirname -- "$active_file")" ] && [ ! -e "$active_file" ] && [ ! -L "$active_file" ]; then
+    report "$severity" "falta activo: $active_file"
+    return
+  fi
+
   if ! sudo_check true; then
     report "$severity" "no puedo verificar $(sudo_check_label): $active_file"
     return
@@ -178,9 +183,8 @@ check_packages() {
   check_file "$file"
   [ -f "$file" ] || return
 
-  while IFS= read -r pkg; do
-    [ -n "$pkg" ] || continue
-    case "$pkg" in \#*) continue ;; esac
+  while IFS= read -r pkg || [ -n "$pkg" ]; do
+    [[ "$pkg" =~ ^[[:space:]]*(#|$) ]] && continue
 
     if pacman -Q "$pkg" >/dev/null 2>&1; then
       :
@@ -259,6 +263,28 @@ check_user_files() {
     while IFS= read -r rel; do
       check_same_file "$ROOT_DIR/$rel" "$HOME/${rel#home/}"
     done < <(find "$ROOT_DIR/home/Imágenes" -type f -printf 'home/Imágenes/%P\n' | sort)
+  fi
+
+  if [ -f "$ROOT_DIR/home/.ssh/authorized_keys.example" ]; then
+    check_same_file "$ROOT_DIR/home/.ssh/authorized_keys.example" "$HOME/.ssh/authorized_keys.example"
+  fi
+
+  local perms
+  if [ -d "$HOME/.ssh" ]; then
+    perms="$(stat -c '%a' "$HOME/.ssh" 2>/dev/null || true)"
+    if [ "$perms" = "700" ]; then
+      ok "permisos de $HOME/.ssh: 700"
+    else
+      fail "permisos de $HOME/.ssh: ${perms:-desconocidos} (esperado 700)"
+    fi
+  fi
+  if [ -f "$HOME/.ssh/authorized_keys" ]; then
+    perms="$(stat -c '%a' "$HOME/.ssh/authorized_keys" 2>/dev/null || true)"
+    if [ "$perms" = "600" ]; then
+      ok "permisos de $HOME/.ssh/authorized_keys: 600"
+    else
+      fail "permisos de $HOME/.ssh/authorized_keys: ${perms:-desconocidos} (esperado 600)"
+    fi
   fi
 }
 
@@ -345,7 +371,7 @@ EOF
 check_nftables() {
   local severity="warn"
   [ "$STRICT_SYSTEM" -eq 1 ] && severity="fail"
-  local output enabled_output active_state result unit_file_state
+  local output enabled_output active_state result unit_file_state start_ts
 
   check_system_group nftables
 
@@ -355,9 +381,9 @@ check_nftables() {
     fail "falta comando: nft"
   fi
 
-  output="$(systemctl show nftables.service -p ActiveState -p SubState -p Result -p UnitFileState 2>/dev/null || true)"
+  output="$(LC_MESSAGES=C systemctl show nftables.service -p ActiveState -p SubState -p Result -p UnitFileState -p ExecMainStartTimestampMonotonic 2>/dev/null || true)"
   if [ -z "$output" ]; then
-    enabled_output="$(systemctl is-enabled nftables.service 2>&1 || true)"
+    enabled_output="$(LC_MESSAGES=C systemctl is-enabled nftables.service 2>&1 || true)"
     if [ "$enabled_output" = "enabled" ]; then
       report "$severity" "nftables no pudo verificarse por permisos del entorno"
       return
@@ -375,8 +401,10 @@ check_nftables() {
   active_state="$(printf '%s\n' "$output" | awk -F= '/^ActiveState=/{print $2}')"
   result="$(printf '%s\n' "$output" | awk -F= '/^Result=/{print $2}')"
   unit_file_state="$(printf '%s\n' "$output" | awk -F= '/^UnitFileState=/{print $2}')"
+  start_ts="$(printf '%s\n' "$output" | awk -F= '/^ExecMainStartTimestampMonotonic=/{print $2}')"
 
-  if [ "$unit_file_state" = "enabled" ] && [ "$result" = "success" ] && { [ "$active_state" = "inactive" ] || [ "$active_state" = "active" ]; }; then
+  if [ "$unit_file_state" = "enabled" ] && [ "$result" = "success" ] &&
+     { [ "$active_state" = "active" ] || { [ "$active_state" = "inactive" ] && [ -n "$start_ts" ] && [ "$start_ts" != "0" ]; }; }; then
     ok "nftables aplicado y habilitado"
   else
     report "$severity" "nftables no está aplicado o habilitado"
@@ -407,29 +435,30 @@ hook input .*policy drop|entrada con política drop
 hook forward .*policy drop|forwarding con política drop
 hook output .*policy accept|salida con política accept
 192\.168\.1\.0/24|LAN confiable 192.168.1.0/24
-tcp dport 22 accept|SSH permitido por la regla esperada
-tcp dport 53317 accept|LocalSend TCP permitido
-udp dport 53317 accept|LocalSend UDP permitido
+ip saddr @trusted_lan_ipv4 tcp dport 22 accept|SSH permitido solo desde LAN confiable
+ip saddr @trusted_lan_ipv4 tcp dport 53317 accept|LocalSend TCP permitido solo desde LAN confiable
+ip saddr @trusted_lan_ipv4 udp dport 53317 accept|LocalSend UDP permitido solo desde LAN confiable
 EOF
 }
 
 check_iwd() {
   local severity="warn"
   [ "$STRICT_SYSTEM" -eq 1 ] && severity="fail"
-  local service output
+  local service enabled active
 
   check_system_group iwd
   check_system_group regdom
   check_system_group resolved
 
   for service in iwd.service systemd-resolved.service; do
-    output="$(systemctl is-enabled "$service" 2>&1)"
-    if [ "$output" = "enabled" ]; then
-      ok "$service habilitado"
-    elif grep -Eq 'Operation not permitted|Failed to connect to system scope bus' <<<"$output"; then
+    enabled="$(LC_MESSAGES=C systemctl is-enabled "$service" 2>&1 || true)"
+    active="$(LC_MESSAGES=C systemctl is-active "$service" 2>&1 || true)"
+    if grep -Eq 'Operation not permitted|Failed to connect to system scope bus' <<<"$enabled"$'\n'"$active"; then
       report "$severity" "no puedo verificar $service por permisos del entorno"
+    elif [ "$enabled" = "enabled" ] && [ "$active" = "active" ]; then
+      ok "$service habilitado y activo"
     else
-      report "$severity" "$service no está habilitado"
+      report "$severity" "$service no está habilitado/activo (${enabled:-?}/${active:-?})"
     fi
   done
 
@@ -471,14 +500,14 @@ check_sysctl() {
 check_power() {
   local severity="warn" enabled active
   [ "$STRICT_SYSTEM" -eq 1 ] && severity="fail"
-  enabled="$(systemctl is-enabled upower.service 2>&1 || true)"
+  enabled="$(LC_MESSAGES=C systemctl is-enabled upower.service 2>&1 || true)"
   # Sin acceso al bus del sistema no se sabe: no es lo mismo que «apagado».
   # is-enabled puede leer enlaces en disco y pasar; is-active sí consulta el bus.
   if grep -Eq 'Operation not permitted|Failed to connect to system scope bus' <<<"$enabled"; then
     report "$severity" "no puedo verificar upower.service por permisos del entorno"
     return
   fi
-  active="$(systemctl is-active upower.service 2>&1 || true)"
+  active="$(LC_MESSAGES=C systemctl is-active upower.service 2>&1 || true)"
   if grep -Eq 'Operation not permitted|Failed to connect to system scope bus' <<<"$active"; then
     report "$severity" "no puedo verificar upower.service por permisos del entorno"
     return
@@ -509,8 +538,8 @@ check_samba() {
   # Sin acceso al bus del sistema no se sabe: no es lo mismo que «apagado»
   # (como check_power; auditoría 2026-11-28, B1).
   local enabled active
-  enabled="$(systemctl is-enabled home-massisalva-Compartido.automount 2>&1 || true)"
-  active="$(systemctl is-active home-massisalva-Compartido.automount 2>&1 || true)"
+  enabled="$(LC_MESSAGES=C systemctl is-enabled home-massisalva-Compartido.automount 2>&1 || true)"
+  active="$(LC_MESSAGES=C systemctl is-active home-massisalva-Compartido.automount 2>&1 || true)"
   if grep -Eq 'Operation not permitted|Failed to connect to system scope bus' <<<"$enabled"$'\n'"$active"; then
     report "$severity" "no puedo verificar el automount de ~/Compartido por permisos del entorno"
   elif [ "$enabled" = enabled ] && [ "$active" = active ]; then
@@ -607,7 +636,7 @@ check_trash() {
   local base="$HOME/.local/share/Trash"
   local files_write=1
   local info_write=1
-  local output
+  local output="" errors=""
   local tmp
 
   if [ -d "$base/files" ] && [ -d "$base/info" ]; then
@@ -620,19 +649,23 @@ check_trash() {
   if output="$( { : > "$tmp"; } 2>&1)"; then
     rm -f "$tmp"
     files_write=0
+  else
+    errors+="$output"$'\n'
   fi
 
   tmp="$base/info/.check-write-$$"
   if output="$( { : > "$tmp"; } 2>&1)"; then
     rm -f "$tmp"
     info_write=0
+  else
+    errors+="$output"$'\n'
   fi
 
   if [ "$files_write" -eq 0 ] && [ "$info_write" -eq 0 ]; then
     ok "papelera XDG escribible"
   elif [ -O "$base/files" ] && [ -O "$base/info" ] && [ -w "$base/files" ] && [ -w "$base/info" ]; then
     warn "no puedo verificar escritura de papelera por permisos del entorno"
-  elif grep -Eq 'Read-only file system|Operation not permitted' <<<"$output"; then
+  elif grep -Eq 'Read-only file system|Operation not permitted|Sistema de ficheros de sólo lectura|Operación no permitida' <<<"$errors"; then
     warn "no puedo verificar escritura de papelera por permisos del entorno"
   else
     fail "papelera XDG no escribible"
@@ -705,7 +738,7 @@ check_mpd_ncmpcpp() {
   check_cmd mpc
   check_cmd ncmpcpp
 
-  if output="$(systemctl --user is-active mpd.service 2>&1)"; then
+  if output="$(LC_MESSAGES=C systemctl --user is-active mpd.service 2>&1)"; then
     ok "MPD activo"
   elif grep -Eq 'Operation not permitted|Failed to connect to user scope bus' <<<"$output"; then
     warn "no puedo verificar MPD activo por permisos del entorno"
@@ -713,7 +746,7 @@ check_mpd_ncmpcpp() {
     fail "MPD no está activo"
   fi
 
-  if output="$(systemctl --user is-enabled mpd.service 2>&1)"; then
+  if output="$(LC_MESSAGES=C systemctl --user is-enabled mpd.service 2>&1)"; then
     ok "MPD habilitado"
   elif grep -Eq 'Operation not permitted|Failed to connect to user scope bus' <<<"$output"; then
     warn "no puedo verificar si MPD está habilitado por permisos del entorno"
@@ -721,7 +754,7 @@ check_mpd_ncmpcpp() {
     warn "MPD no está habilitado al inicio de sesión"
   fi
 
-  if output="$(mpc status 2>&1)"; then
+  if output="$(LC_MESSAGES=C mpc status 2>&1)"; then
     ok "mpc conecta con MPD"
   elif grep -q 'Operation not permitted' <<<"$output"; then
     warn "no puedo verificar conexión mpc por permisos del entorno"
@@ -820,7 +853,7 @@ check_session_config() {
   fi
 
   local script
-  for script in waybar-battery disk-status waybar-capslock "notification-mode --status"; do
+  for script in waybar-battery disk-status waybar-capslock waybar-music "notification-mode --status"; do
     # shellcheck disable=SC2086  # "notification-mode --status" va separado a propósito
     if "$ROOT_DIR/home/.local/bin/"$script | python -c 'import json, sys; json.load(sys.stdin)'; then
       ok "salida JSON válida: $script"
@@ -836,7 +869,7 @@ check_session_config() {
 check_nightlight() {
   local load state
 
-  if ! load="$(systemctl --user show -p LoadState --value wlsunset.service 2>&1)"; then
+  if ! load="$(LC_MESSAGES=C systemctl --user show -p LoadState --value wlsunset.service 2>&1)"; then
     if grep -Eq 'Operation not permitted|Failed to connect to user scope bus' <<<"$load"; then
       warn "no puedo verificar wlsunset.service por permisos del entorno"
     else
@@ -848,7 +881,7 @@ check_nightlight() {
     fail "wlsunset.service no está instalado (LoadState=$load)"
     return
   fi
-  state="$(systemctl --user is-active wlsunset.service 2>/dev/null || true)"
+  state="$(LC_MESSAGES=C systemctl --user is-active wlsunset.service 2>/dev/null || true)"
   case "$state" in
     active) ok "luz nocturna encendida (wlsunset.service activo)" ;;
     inactive) ok "luz nocturna apagada a mano (wlsunset.service detenido)" ;;
@@ -886,7 +919,7 @@ check_session_processes() {
     disk-notify.service \
     swayidle.service \
     sway-cliphist.service; do
-    if output="$(systemctl --user is-active "$process" 2>&1)"; then
+    if output="$(LC_MESSAGES=C systemctl --user is-active "$process" 2>&1)"; then
       ok "$process activo"
     elif grep -Eq 'Operation not permitted|Failed to connect to user scope bus' <<<"$output"; then
       warn "no puedo verificar $process por permisos del entorno"
@@ -994,11 +1027,26 @@ check_project_tests() {
   fi
 }
 
+check_system_services() {
+  local unit enabled active
+  for unit in tlp.service bluetooth.service systemd-timesyncd.service fstrim.timer paccache.timer; do
+    enabled="$(LC_MESSAGES=C systemctl is-enabled "$unit" 2>&1 || true)"
+    active="$(LC_MESSAGES=C systemctl is-active "$unit" 2>&1 || true)"
+    if grep -Eq 'Operation not permitted|Failed to connect to system scope bus' <<<"$enabled"$'\n'"$active"; then
+      warn "no puedo verificar $unit por permisos del entorno"
+    elif [ "$enabled" = enabled ] && [ "$active" = active ]; then
+      ok "$unit habilitado y activo"
+    else
+      warn "$unit no está habilitado/activo (${enabled:-?}/${active:-?})"
+    fi
+  done
+}
+
 check_system_health() {
   [ "$STRICT_SYSTEM" -eq 1 ] || return 0
 
-  local failed failed_units journal_errors journal_output root_source root_disk smart_output listeners
-  if failed_units="$(systemctl --failed --no-legend --plain 2>/dev/null)"; then
+  local failed failed_units user_failed user_failed_units journal_errors journal_output root_source root_disk smart_output listeners
+  if failed_units="$(LC_MESSAGES=C systemctl --failed --no-legend --plain 2>/dev/null)"; then
     failed="$(printf '%s\n' "$failed_units" | sed '/^[[:space:]]*$/d' | wc -l)"
     if [ "$failed" -eq 0 ]; then
       ok "sin unidades de sistema fallidas"
@@ -1008,6 +1056,20 @@ check_system_health() {
     fi
   else
     fail "no pude consultar las unidades de sistema fallidas"
+  fi
+
+  if user_failed_units="$(LC_MESSAGES=C systemctl --user --failed --no-legend --plain 2>&1)"; then
+    user_failed="$(printf '%s\n' "$user_failed_units" | sed '/^[[:space:]]*$/d' | wc -l)"
+    if [ "$user_failed" -eq 0 ]; then
+      ok "sin unidades de usuario fallidas"
+    else
+      fail "$user_failed unidades de usuario fallidas"
+      printf '%s\n' "$user_failed_units"
+    fi
+  elif grep -Eq 'Operation not permitted|Failed to connect to user scope bus' <<<"$user_failed_units"; then
+    warn "no puedo verificar unidades de usuario fallidas por permisos del entorno"
+  else
+    fail "no pude consultar las unidades de usuario fallidas"
   fi
 
   # JSON emite un registro por línea; la salida humana puede incluir stacks
@@ -1097,6 +1159,7 @@ check_sysctl
 check_zram
 check_samba
 check_power
+check_system_services
 check_repo_state
 
 printf '\nResumen: %d fallos, %d advertencias\n' "$FAILS" "$WARNS"
