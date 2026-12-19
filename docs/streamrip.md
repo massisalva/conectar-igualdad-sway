@@ -45,7 +45,7 @@ Agregar la cookie `arl` de la propia cuenta directamente en el archivo local sig
 
 ## Uso
 
-Abrir **Super + D → Streamrip**, o ejecutar `streamrip-menu` desde una terminal. El menú recorta espacios al pegar, acepta enlaces de `deezer.com` y `deezer.page.link`, resuelve con `curl` los enlaces cortos de "Compartir" (`link.deezer.com/s/...`) que streamrip no reconoce, limpia la vista entre operaciones (conservando el scrollback de la terminal), actualiza MPD al terminar las descargas y envía una notificación de escritorio vía Mako.
+Abrir **Super + Espacio → Streamrip**, o ejecutar `streamrip-menu` desde una terminal. El menú recorta espacios al pegar, acepta enlaces de `deezer.com` y `deezer.page.link`, resuelve con `curl` los enlaces cortos de "Compartir" (`link.deezer.com/s/...`) que streamrip no reconoce, limpia la vista entre operaciones (conservando el scrollback de la terminal), actualiza MPD al terminar las descargas y envía una notificación de escritorio vía Mako.
 
 La ventana abierta desde el lanzador va a `3:music`. En ncmpcpp, presionar **2** para explorar la carpeta `streamrip`; **u** actualiza la biblioteca manualmente. MPD y ncmpcpp deben apuntar a `~/Música`.
 

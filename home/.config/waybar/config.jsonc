@@ -13,7 +13,7 @@
     "on-click": "pkill -x fuzzel || fuzzel",
     "on-click-right": "pkill -x fuzzel || ~/.local/bin/shortcut-help",
     "tooltip": true,
-    "tooltip-format": "Click: aplicaciones (Super+D) | Click derecho: atajos (Super+F1)"
+    "tooltip-format": "Click: aplicaciones (Super+Espacio) | Click derecho: atajos (Super+H)"
   },
 
   "custom/music": {

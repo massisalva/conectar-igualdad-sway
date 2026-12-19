@@ -60,7 +60,12 @@ notify_ok() {
   case "$display" in
     "$HOME"/*) display="~/${display#"$HOME"/}" ;;
   esac
-  notify_info "Guardada: $display" 2500
+  # Como en la ThinkPad: además de guardar, copia. Si no se puede, queda guardada.
+  if command -v wl-copy >/dev/null 2>&1 && wl-copy --type image/png < "$1" 2>/dev/null; then
+    notify_info "Guardada y copiada: $display" 2500
+  else
+    notify_info "Guardada: $display" 2500
+  fi
 }
 
 notify_clip() {

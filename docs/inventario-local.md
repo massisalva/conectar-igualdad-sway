@@ -218,8 +218,8 @@ Estado:
 
 Ayuda y controles:
 
-- `Mod+F1` abre una guía interactiva de atajos por categorías en menús de fuzzel.
-- `Mod+Shift+V` abre el selector e historial del portapapeles con fuzzel (`cliphist`).
+- `Mod+H` abre una guía interactiva de atajos por categorías en menús de fuzzel.
+- `Mod+V` abre el selector e historial del portapapeles con fuzzel (`cliphist`).
 - `Mod+Ctrl+W` abre el selector de fondos de pantalla con fuzzel. Aplica el fondo
   al momento y conserva la selección tras reiniciar Sway en
   `~/.config/sway/config.d/25-fondo.conf`, un archivo local que no se versiona
@@ -325,12 +325,12 @@ Script:
 
 Atajos:
 
-- Print: pantalla completa
-- Mod+Print: región
+- Print: región
 - Shift+Print: ventana enfocada
-- Ctrl+Print: copiar pantalla completa
-- Mod+Shift+Print: copiar región
-- Mod+Shift+s: menú interactivo
+- Ctrl+Print: pantalla completa
+- Mod+Shift+s: menú interactivo (incluye copiar sin guardar)
+
+Las tres primeras guardan y copian al portapapeles.
 
 Usa:
 
@@ -356,7 +356,7 @@ Script y servicio:
 
 Atajo:
 
-- `Mod+Shift+V`: menú interactivo de historial con fuzzel y decodificación automática.
+- `Mod+V`: menú interactivo de historial con fuzzel y decodificación automática.
 
 Estado:
 

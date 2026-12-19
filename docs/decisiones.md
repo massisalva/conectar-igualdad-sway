@@ -188,13 +188,29 @@ La agresividad de intercambio se fija en `vm.swappiness=100` mediante
 de caches o el I/O sobre disco. La configuración del generador se versiona en
 `zram/zram-generator.conf` y se instala mediante `./restore.sh --zram`.
 
+## Atajos: el mismo mapa que la ThinkPad
+
+Desde el 2026-12-19 los atajos siguen los de niri en la ThinkPad: `Super` va o abre,
+`Super+Shift` lleva la ventana y `Super+Ctrl` con flechas cambia el tamaño, con un solo
+atajo por acción. Porqué: 22 de las 53 teclas en común hacían algo distinto en cada
+equipo. Se fueron `Super+H/J/K/L` para moverse, el modo `resize`, `Super+Ctrl+1…0` y
+enviar una ventana a otro escritorio sin seguirla.
+
+Siguen distintos a propósito `Super+S` (apilar) y `Super+Tab` (escritorio anterior):
+Sway no tiene centro de control ni vista general. `Super+F` y `Super+Shift+F` hacen lo
+mismo porque Sway no maximiza. `tests/test-atajos.sh` compara los atajos con la guía.
+
+Deshacer: `git revert` del commit que agregó esta sección, `./restore.sh --no-yazi -y` y
+`swaymsg reload`. La copia de lo instalado antes está en
+`backups/restore-20261219-135648-099335856-34213`.
+
 ## Portapapeles y luz nocturna
 
 En Wayland puro sin Xwayland, el portapapeles se pierde al cerrar la ventana
 emisora. Para resolverlo de forma liviana sin consumir recursos de CPU/RAM, se
 adoptó `cliphist` supervisado por `sway-session.target`. El menú interactivo
-`clipboard-menu` se integra con Fuzzel y el atajo `Super+Shift+V` para evitar
-colisiones con `Super+V` (`split v`).
+`clipboard-menu` se integra con Fuzzel y el atajo `Super+V`, como en la ThinkPad
+(`split v` pasó a `Super+Shift+V`).
 
 La luz nocturna se implementa mediante `wlsunset`, desarrollado en C nativo para
 wlroots y Wayland. Se ejecuta como servicio de usuario con las coordenadas de
