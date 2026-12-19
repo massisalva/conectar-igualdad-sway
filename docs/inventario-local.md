@@ -251,7 +251,7 @@ Estado:
 - `btop` usa un tema Catppuccin Mocha local (`~/.config/btop/themes/catppuccin_mocha.theme`), coherente con Sway, Waybar y Foot, y cuenta con launcher local (`~/.local/share/applications/btop.desktop`) que lo abre en `5:system`.
 - `starship` (`~/.config/starship.toml`) y `fastfetch` (`~/.config/fastfetch/config.jsonc`) se versionan con formato compacto y paleta Catppuccin Mocha.
 - Los fondos de pantalla se versionan en `home/Imágenes/` (`wallpaper.png`, 1366×768, el original; desde el 2026-10-25 `wallpaper-1qowj1.png`, `wallpaper-k8jjxd.jpg` y `wallpaper-zpvj1g.png`; y desde el 2026-11-14 las variantes `wallpaper-arch-mocha*.png`). El predeterminado es `wallpaper-1qowj1.png` (`20-appearance.conf`); el que se elige con `wallpaper-menu` queda en `~/.config/sway/config.d/25-fondo.conf`, local, y su imagen puede no estar en el repo.
-- GTK 3/4, `qt6ct` y `Kvantum` (`~/.config/Kvantum/kvantum.kvconfig` con `catppuccin-mocha-blue`) comparten cursor `Breeze_Light`, iconos `Qogir-Dark` (`qogir-icon-theme`, con `Papirus-Dark` como respaldo) y tipografía `Lexend`. Thunar suma reglas Catppuccin Mocha en `~/.config/gtk-3.0/gtk.css` limitadas a `.thunar`, y el resto de utilidades (`slurp`, `mpv`, `zathura`, `imv`, `bat`, `ncspot`, `fzf`) comparten la misma paleta Mocha.
+- GTK 3/4, `qt6ct` y `Kvantum` (`~/.config/Kvantum/kvantum.kvconfig` con `catppuccin-mocha-blue`) comparten cursor `Breeze_Light`, iconos `Qogir-Dark` (`qogir-icon-theme`) y tipografía `Lexend 10` (`foot` usa `JetBrainsMono Nerd Font` a `size=12` con `dpi-aware=no`). Thunar suma reglas Catppuccin Mocha en `~/.config/gtk-3.0/gtk.css` limitadas a `.thunar`, y el resto de utilidades (`slurp`, `mpv`, `zathura`, `imv`, `bat`, `ncspot`, `fzf`) comparten la misma paleta Mocha.
 
 ## Batería
 
@@ -468,7 +468,6 @@ Verificación gráfica post-reinicio:
 
 ## Pendientes menores para pulido final
 
-- Actualizar captura del escritorio en `docs/media/escritorio.png` con el estado actual de Waybar y el wallpaper Mocha.
 - Probar preferencia Bluetooth de audio conectando JBL/LG.
 - Revisar warning menor: Bluetooth default system config hci0.
 

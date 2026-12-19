@@ -150,19 +150,6 @@ El dominio regulatorio se fija en `AR` para evitar el estado global genérico
 privilegios. El ajuste se versiona en `sysctl/99-local-hardening.conf` y se
 instala explícitamente mediante `./restore.sh --sysctl`.
 
-## Headroom y Codex
-
-Headroom se instala con `uv` como herramienta aislada y corre como servicio de
-usuario, limitado a localhost. Se eligió el perfil `proxy,code` en lugar de
-`all` para evitar dependencias de aprendizaje automático y CUDA sin uso en el
-hardware Intel.
-
-El proxy usa backend OpenAI, modo conservador `cache`, compresión de código y
-telemetría desactivada. El repositorio documenta el procedimiento, pero no
-versiona `~/.codex/config.toml`, `~/.headroom`, logs, métricas ni credenciales.
-La configuración del proveedor es personal y Codex solo la acepta en el nivel
-global del usuario.
-
 ## Tema visual, cursores y aplicaciones Qt
 
 El entorno unifica el cursor `Breeze_Light` de tamaño 24 en Sway (`10-vars.conf`),
@@ -175,12 +162,14 @@ GTK 3/4 (`settings.ini`) y el entorno de usuario
 así `environment.d/` sigue siendo la única fuente (auditoría 2026-11-28, H1).
 
 Para asegurar coherencia visual en aplicaciones Qt, la variable
-`QT_QPA_PLATFORMTHEME` se define como `qt6ct` y `QT_STYLE_OVERRIDE` como
-`kvantum`. Las configuraciones de `qt6ct.conf` y `Kvantum/` (`theme=catppuccin-mocha-blue`,
+`QT_QPA_PLATFORMTHEME` se define como `qt6ct` (sin exportar `QT_STYLE_OVERRIDE`,
+para evitar el aviso de conflicto en `qt6ct`, ya que `qt6ct.conf` fija
+`style=kvantum`). Las configuraciones de `qt6ct.conf` y `Kvantum/` (`theme=catppuccin-mocha-blue`,
 derivado de `KvGnomeDark` con tokens Catppuccin Mocha) se versionan en `home/.config/`
-para garantizar fuente de interfaz Lexend 11, fuente monoespaciada JetBrains Mono,
-iconos Qogir-Dark (`qogir-icon-theme`, con `papirus-icon-theme` como respaldo) y tema
-oscuro Mocha tras la restauración. En GTK, `restore.sh` aplica las 6 preferencias de
+para garantizar fuente de interfaz `Lexend 10`, fuente monoespaciada `JetBrainsMono Nerd Font`,
+iconos `Qogir-Dark` (`qogir-icon-theme`) y tema
+oscuro Mocha tras la restauración. En `foot`, `dpi-aware=no` con `size=12` alinea la
+escala con los 96 DPI lógicos del resto del escritorio. En GTK, `restore.sh` aplica las 6 preferencias de
 `gsettings` (`color-scheme`, `gtk-theme`, `icon-theme`, `font-name`, `cursor-theme` y
 `cursor-size`) sin exportar `GTK_THEME=Adwaita-dark` a GTK4/libadwaita. Para Thunar se
 aplica una hoja de estilos Catppuccin Mocha acotada a `.thunar` en

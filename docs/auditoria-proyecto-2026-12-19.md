@@ -80,3 +80,33 @@ Revisión integral en tres bloques (sistema y errores, sistema en vivo, cuestió
 - Deshacer archivos de usuario: `./restore.sh --rollback backups/restore-20261219-112453-399128091-95559`.
 
 **Queda cerrada la auditoría 2026-12-19: resta reiniciar para levantar `linux-zen 7.3.9-zen1-1-zen`, borrar `~/.local/bin/agy.1797688111720302424.old` y validar visualmente la sesión nueva.**
+
+---
+
+## Seguimiento post-reinicio — 2026-12-19
+
+Tras reiniciar con `linux-zen 7.3.9-zen1-1-zen`, se ejecutó una segunda pasada de limpieza de programas/paquetes y verificación visual en vivo con capturas:
+
+- **Limpieza y `uv`:** desinstalación completa de Headroom (~1,1 GB recuperados), retiro de `openai_base_url` en `~/.codex/config.toml`, eliminación de `@google/gemini-cli` y cachés (`pip`, `uv`, `yay`, `ms-playwright-go`, `nwg-look`, `flatpak`), retiro de 6 paquetes sin uso (`papirus-icon-theme`, `nmap`, `libva-utils`, `bash-completion`, `mtools`, `cava` + 2 deps) e instalación del paquete oficial `extra/uv` en reemplazo de los symlinks rotos en `~/.local/bin/`.
+- **Chequeo de symlinks rotos:** `check_managed_bin_extras()` en `check.sh` ahora advierte sobre enlaces simbólicos rotos en `~/.local/bin/`, con test unitario en `tests/test-check.sh`.
+- **Qt6 / Kvantum:** retirada de `QT_STYLE_OVERRIDE=kvantum` en `10-visual-theme.conf` (elimina el aviso de conflicto en `qt6ct`); corrección de `progress.indicator.text.color=#cdd6f4` y textos inactivos 100 % Catppuccin Mocha en `catppuccin-mocha-blue.kvconfig`.
+- **Tipografía, flotantes, Fuzzel, Waybar y Thunar:**
+  - Interfaz unificada a `Lexend 10` (`gtk-3.0`, `gtk-4.0`, `qt6ct`, `mako`, `fuzzel`, `restore.sh`) y retiro de rutas `Papirus` en `mako/config`.
+  - `foot.ini` pasado a `dpi-aware=no` con `JetBrainsMono Nerd Font:size=12` (escala coherente con los 96 DPI lógicos del escritorio).
+  - Flotantes en `foot` unificadas sin `--override=main.font`, `50-rules.conf` ajustado (`bluetui`/`impala` `920×450`, `audio` `780×360`, `battery` `540×390`) y rediseño de `battery-menu` en español con unidades legibles y columnas alineadas en UTF-8.
+  - Menús `fuzzel`: `--width=56` en `audio-output-menu`, doble espacio tras el glifo en prompts, padding/line-height equilibrados y separadores proporcionados.
+  - Waybar: padding centrado en `#custom-launcher`/`#custom-power` y divisor sutil entre `#pulseaudio` y `#backlight`; barra lateral de Thunar ajustada a `185 px`.
+- **Documentación y verificación:** retiro de `docs/headroom-codex.md`, actualización de `docs/pkglist-pacman.txt`, `docs/local-bin-keep.txt`, `docs/decisiones.md`, `docs/inventario-local.md` y captura del escritorio en `docs/media/escritorio.png`. `./check.sh` en vivo (incluye `./tests/run-all.sh`): **0 fallos**; `python3 tests/test-wallpaper-sway.py`: **3/3 OK**.
+
+---
+
+## Revisión posterior (Claude) — 2026-12-19
+
+Auditoría de los cambios del día, con arreglos aprobados por Maxi etapa por etapa:
+
+- **Privacidad (`8c467b8`):** las dos auditorías de red de julio salieron de `docs/`, porque este repo es público; pasaron a un repo privado. Siguen en el historial. Deshacer: `git revert 8c467b8`.
+- **`restore.sh --rollback` como root (`795c792`):** desde `ac7c717` se salteaba el control de root. Corregido, con una prueba que ejecuta el script como root simulado (`unshare -r`); la anterior solo buscaba el texto del mensaje. Deshacer: `git revert 795c792`.
+- **Captura:** se tapó el nombre de la red Wi-Fi en `docs/media/escritorio.png`.
+- **Documentos:** `thunar.md` y `firefox-fluidez.md` aclaran que Papirus y `libva-utils` ya no están instalados.
+- **Se deja como está:** con `KillMode=process`, al reiniciar Waybar puede quedar suelto un `sleep` de `waybar-music` por unos segundos.
+- **Sin verificar:** los controles que piden `sudo`, después del reinicio (`./check.sh --system --sudo`).

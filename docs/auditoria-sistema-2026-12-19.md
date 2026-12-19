@@ -35,7 +35,8 @@ Equipo sano. `./check.sh` en vivo (sin `--sudo`): **0 fallos**; las 6 verificaci
 
 ## Pendiente tras el reinicio
 
-- Verificar `uname -r` → `7.3.9-zen1-1-zen`.
-- Borrar el binario anterior de `agy` (`305 MB`, que seguía en ejecución durante esta sesión): `rm -f ~/.local/bin/agy.1797688111720302424.old`.
-- Probar en la sesión fresca: `Super+Ctrl+A` (`audio-output-menu`), `Super+F1` (`shortcut-help`), `Super+Shift+V` (`clipboard-menu`), hover de DND en Waybar, volumen/brillo con barra de progreso en Mako, y el tema `catppuccin-mocha-blue` en apps Qt6.
-- Correr `./check.sh --system --sudo` para confirmar 0 fallos y 0 avisos inesperados con el kernel nuevo.
+- [x] Verificar `uname -r` → `7.3.9-zen1-1-zen` confirmado (RAM en reposo ~853 MiB / 1,0 GiB; 6,7 GiB disponibles).
+- [x] Binario previo de `agy` (`agy.*.old`) ya limpiado al cerrar la sesión anterior.
+- [x] Limpieza adicional aplicada: desinstalación completa de Headroom (~1,1 GB) y corrección de `~/.codex/config.toml`, desinstalación de `@google/gemini-cli` y 6 paquetes `pacman` sin uso (`papirus-icon-theme`, `nmap`, `libva-utils`, `bash-completion`, `mtools`, `cava`), instalación oficial de `extra/uv` y limpieza de cachés.
+- [x] Pruebas visuales en vivo con capturas en sesión nueva + ajustes de Qt6/Kvantum, Fuzzel, `foot` (`dpi-aware=no`, `size=12`), flotantes, Waybar y Thunar; `docs/media/escritorio.png` actualizado.
+- [x] `./check.sh` en vivo (**0 fallos**, solo 6 avisos por falta de `sudo`) y `python3 tests/test-wallpaper-sway.py` (**3/3 OK**). Para certificación privilegiada completa tras el reinicio, correr `./check.sh --system --sudo`.

@@ -1,14 +1,12 @@
 7zip
 base
 base-devel
-bash-completion
 bat
 bluetui
 bluez-utils
 breeze-cursors
 brightnessctl
 btop
-cava
 chafa
 cifs-utils
 cliphist
@@ -41,7 +39,6 @@ kvantum
 libnotify
 libreoffice-fresh
 libreoffice-fresh-es
-libva-utils
 linux-firmware
 linux-zen
 mako
@@ -51,14 +48,12 @@ mesa
 mpc
 mpd
 mpv
-mtools
 nano
 ncdu
 ncmpcpp
 ncspot
 neovim
 nftables
-nmap
 nodejs
 noto-fonts
 noto-fonts-emoji
@@ -67,7 +62,6 @@ ntfs-3g
 ntfsprogs
 openssh
 pacman-contrib
-papirus-icon-theme
 pipewire
 pipewire-pulse
 playerctl
@@ -102,6 +96,7 @@ udisks2
 unrar
 unzip
 upower
+uv
 vulkan-intel
 waybar
 wireless-regdb
