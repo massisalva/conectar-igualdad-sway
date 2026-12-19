@@ -169,7 +169,9 @@ derivado de `KvGnomeDark` con tokens Catppuccin Mocha) se versionan en `home/.co
 para garantizar fuente de interfaz `Lexend 10`, fuente monoespaciada `JetBrainsMono Nerd Font`,
 iconos `Qogir-Dark` (`qogir-icon-theme`) y tema
 oscuro Mocha tras la restauración. En `foot`, `dpi-aware=no` con `size=12` alinea la
-escala con los 96 DPI lógicos del resto del escritorio. En GTK, `restore.sh` aplica las 6 preferencias de
+escala con los 96 DPI lógicos del resto del escritorio. `fuzzel` usa lo mismo
+(`dpi-aware=no`, `Lexend` a `size=12`), con fondo opaco para que el fondo de pantalla
+no se trasluzca detrás del texto. En GTK, `restore.sh` aplica las 6 preferencias de
 `gsettings` (`color-scheme`, `gtk-theme`, `icon-theme`, `font-name`, `cursor-theme` y
 `cursor-size`) sin exportar `GTK_THEME=Adwaita-dark` a GTK4/libadwaita. Para Thunar se
 aplica una hoja de estilos Catppuccin Mocha acotada a `.thunar` en

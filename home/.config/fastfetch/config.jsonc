@@ -54,7 +54,8 @@
     },
     {
       "type": "cpu",
-      "key": "CPU"
+      "key": "CPU",
+      "format": "{name} ({cores-logical})"
     },
     {
       "type": "memory",

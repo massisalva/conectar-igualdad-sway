@@ -26,7 +26,8 @@ playlist_shorten_total_times = yes
 playlist_separate_albums = no
 playlist_disable_highlight_delay = 0
 empty_tag_marker = Desconocido
-song_columns_list_format = (58)[white]{t|f} (24)[cyan]{a} (5f)[blue]{l}
+# Columnas sin color propio: así la canción elegida es una sola barra azul.
+song_columns_list_format = (58)[]{t|f} (24)[]{a} (5f)[]{l}
 song_list_format = {%t}|{%f}$R{$3%l$9}
 song_status_format = $b{{$8"%t"}} $3por {$4%a{ $3en $7%b{ $3($4%y$3)}}}$9
 now_playing_prefix = "$b$3▶ $9"

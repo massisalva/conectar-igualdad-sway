@@ -4,7 +4,7 @@ add_newline = false
 command_timeout = 1000
 
 format = """
-[󰮠](bold mauve) $username[@](overlay0)$hostname [󰉋](bold blue) $directory$git_branch$git_status $character"""
+[󰣇](bold mauve) $username[@](overlay0)$hostname [󰉋](bold blue) $directory$git_branch$git_status $character"""
 
 palette = "catppuccin_mocha"
 
