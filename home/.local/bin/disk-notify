@@ -75,9 +75,9 @@ describe_disk() {
   local name size label model
 
   name="$(basename "$dev")"
-  size="$(lsblk -dn -o SIZE "$dev" 2>/dev/null | sed 's/^ *//')"
-  label="$(lsblk -dn -o LABEL "$dev" 2>/dev/null | sed 's/^ *//')"
-  model="$(lsblk -dn -o MODEL "$dev" 2>/dev/null | sed 's/^ *//')"
+  size="$(lsblk -dn -o SIZE "$dev" 2>/dev/null | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+  label="$(lsblk -dn -o LABEL "$dev" 2>/dev/null | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+  model="$(lsblk -dn -o MODEL "$dev" 2>/dev/null | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
 
   [ -n "$label" ] || label="$model"
   [ -n "$label" ] || label="$name"
@@ -109,6 +109,7 @@ handle_remove() {
   local dev="$1"
   local key
 
+  [ -n "$dev" ] || return 0
   key="$(basename "$dev")"
   rm -f "$STATE_DIR/$key.added"
 }

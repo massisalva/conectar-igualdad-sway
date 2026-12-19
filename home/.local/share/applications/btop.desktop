@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=btop++
-GenericName=System Monitor
+GenericName=Monitor del sistema
 Comment=Monitor de recursos del sistema en terminal
 Exec=foot --app-id foot-system -e /usr/bin/btop
 Icon=btop

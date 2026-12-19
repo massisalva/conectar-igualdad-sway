@@ -26,11 +26,11 @@ application/x-fictionbook=org.pwmt.zathura-pdf-mupdf.desktop
 application/x-mobipocket-ebook=org.pwmt.zathura-pdf-mupdf.desktop
 
 # Texto y datos legibles como texto
-text/plain=nvim.desktop
-text/markdown=nvim.desktop
-application/json=nvim.desktop
-application/xml=nvim.desktop
-text/xml=nvim.desktop
+text/plain=org.neovim.nvim.desktop
+text/markdown=org.neovim.nvim.desktop
+application/json=org.neovim.nvim.desktop
+application/xml=org.neovim.nvim.desktop
+text/xml=org.neovim.nvim.desktop
 
 # Documentos de texto
 application/msword=libreoffice-writer.desktop

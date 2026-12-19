@@ -14,13 +14,29 @@ STARTUP_DELAY="${WAYBAR_MUSIC_STARTUP_DELAY:-0}"
 
 notify_info() {
   if command -v notify-send >/dev/null 2>&1; then
-    notify-send "Música" "$1" 2>/dev/null || true
+    notify-send -a "Música" -h string:x-canonical-private-synchronous:waybar-music "󰎈 Música" "$1" 2>/dev/null || true
   fi
+}
+
+json_escape() {
+  local text="$1"
+  text="${text//\\/\\\\}"
+  text="${text//\"/\\\"}"
+  text="${text//$'\n'/\\n}"
+  text="${text//$'\r'/}"
+  text="${text//$'\t'/\\t}"
+  printf '%s' "$text"
+}
+
+emit_json() {
+  local text="$1"
+  local class="$2"
+  printf '{"text":"%s","class":"%s"}\n' "$(json_escape "$text")" "$class"
 }
 
 shorten() {
   local text="$1"
-  local max="${2:-36}"
+  local max="${2:-26}"
 
   if [ "${#text}" -gt "$max" ]; then
     printf "%s…\n" "${text:0:$max}"
@@ -139,7 +155,10 @@ app_is_open_any() {
 import json, sys
 
 targets = set(sys.argv[1:])
-tree = json.load(sys.stdin)
+try:
+    tree = json.load(sys.stdin)
+except ValueError:
+    sys.exit(1)
 
 def walk(node):
     props = node.get("window_properties") or {}
@@ -243,7 +262,10 @@ import subprocess
 import sys
 
 targets = [arg for arg in sys.argv[1:] if arg]
-tree = json.load(sys.stdin)
+try:
+    tree = json.load(sys.stdin)
+except ValueError:
+    raise SystemExit(1)
 
 def command_of(args):
     # Comando sin ruta; si es un intérprete, el script que corre
@@ -366,7 +388,10 @@ focus_window_any() {
 import json, shlex, sys
 
 targets = set(sys.argv[1:])
-tree = json.load(sys.stdin)
+try:
+    tree = json.load(sys.stdin)
+except ValueError:
+    sys.exit(1)
 
 def walk(node):
     props = node.get("window_properties") or {}
@@ -515,11 +540,13 @@ radio_from_url() {
 
 current_radio() {
   local line token url="" station
+  local -a words
 
   while IFS= read -r line; do
     case " $line" in
       *" mpv "*--profile=pyradio*|*/mpv\ *--profile=pyradio*)
-        for token in $line; do
+        read -r -a words <<< "$line"
+        for token in "${words[@]}"; do
           case "$token" in
             http://*|https://*)
               url="$token"
@@ -536,16 +563,24 @@ current_radio() {
   station="$(radio_from_url "$url" || true)"
 
   if [ -n "$station" ]; then
-    station="$(shorten "$station" 30)"
-    printf "󰠃  %s\n" "$station"
+    station="$(shorten "$station" 24)"
+    emit_json "󰐹  $station" "radio"
   else
-    printf "󰠃  Radio\n"
+    emit_json "󰐹  Radio" "radio"
   fi
+}
+
+player_icon() {
+  case "${1,,}" in
+    *firefox*) printf '󰈹' ;;
+    *ncspot*|*spotify*) printf '󰓇' ;;
+    *) printf '󰎈' ;;
+  esac
 }
 
 current_song() {
   local mpd_song mpd_state SOURCE SOURCE_STATUS
-  local player artist title song
+  local player artist title song icon
 
   # PyRadio primero, igual que en active_source.
   if current_radio; then
@@ -555,11 +590,11 @@ current_song() {
   pick_source
   case "$SOURCE" in
     mpd)
-      song="$(shorten "$mpd_song" 36)"
+      song="$(shorten "$mpd_song" 26)"
       if [ "$mpd_state" = "playing" ]; then
-        printf "󰎈  %s\n" "$song"
+        emit_json "󰎈  $song" "playing"
       else
-        printf "󰏤  %s\n" "$song"
+        emit_json "󰏤  $song" "paused"
       fi
       ;;
     player:*)
@@ -574,15 +609,16 @@ current_song() {
         # Sin metadatos, el nombre del reproductor (firefox.instance_1 -> firefox).
         song="${player%%.*}"
       fi
-      song="$(shorten "$song" 36)"
+      song="$(shorten "$song" 26)"
       if [ "$SOURCE_STATUS" = "Playing" ]; then
-        printf "󰓇  %s\n" "$song"
+        icon="$(player_icon "$player")"
+        emit_json "$icon  $song" "playing"
       else
-        printf "󰏤  %s\n" "$song"
+        emit_json "󰏤  $song" "paused"
       fi
       ;;
     *)
-      printf "\n"
+      emit_json "" "empty"
       ;;
   esac
 }
@@ -607,8 +643,8 @@ case "${1:-}" in
 esac
 
 if [ "${1:-}" = "--watch" ]; then
-  printf "\n"
-  last=""
+  emit_json "" "empty"
+  last='{"text":"","class":"empty"}'
   if [ "$STARTUP_DELAY" != "0" ]; then
     sleep "$STARTUP_DELAY"
   fi

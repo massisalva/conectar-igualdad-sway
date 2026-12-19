@@ -252,6 +252,8 @@ for sway_status in 0 1; do
   [ "$status" -eq "$sway_status" ] || fail "se perdió el resultado de la suscripción IPC"
   grep -qx -- '--user --no-block stop sway-session.target' "$TEST_LOG" ||
     fail "quedaron servicios activos después del cierre del socket"
+  grep -qx -- '--user unset-environment WAYLAND_DISPLAY SWAYSOCK' "$TEST_LOG" ||
+    fail "sway-autostart no limpió WAYLAND_DISPLAY/SWAYSOCK al cerrar"
 done
 printf 'OK sesión limpia sus servicios tanto al cerrar como al fallar el IPC\n'
 
@@ -259,16 +261,18 @@ printf 'OK sesión limpia sus servicios tanto al cerrar como al fallar el IPC\n'
 if bash "$ROOT_DIR/home/.local/bin/clipboard-menu" >/dev/null 2>&1; then
   fail "portapapeles informó éxito al fallar decode"
 fi
-! grep -q '^notify:' "$TEST_LOG" || fail "portapapeles notificó éxito después de un error"
-printf 'OK portapapeles propaga errores al decodificar\n'
+! grep -q 'Copiado al portapapeles' "$TEST_LOG" || fail "portapapeles notificó éxito después de un error"
+! grep -q '^wl-copy' "$TEST_LOG" || fail "portapapeles pisó wl-copy cuando falló decode"
+printf 'OK portapapeles propaga errores al decodificar sin vaciar wl-copy\n'
 
 : > "$TEST_LOG"
 if SYSTEMCTL_ACTIVE=3 SYSTEMCTL_STATUS=1 bash "$ROOT_DIR/home/.local/bin/nightlight-mode" --toggle >/dev/null 2>&1; then
   fail "luz nocturna informó éxito al fallar systemctl start"
 fi
 grep -q -- '--user start wlsunset.service' "$TEST_LOG" || fail "luz nocturna no intentó iniciar wlsunset"
-! grep -q '^notify:' "$TEST_LOG" || fail "luz nocturna notificó éxito después de un error"
-printf 'OK luz nocturna propaga errores al iniciar\n'
+! grep -q 'Filtro activado' "$TEST_LOG" || fail "luz nocturna notificó éxito después de un error"
+grep -q 'No pude activar el filtro' "$TEST_LOG" || fail "luz nocturna no avisó el fallo al iniciar"
+printf 'OK luz nocturna propaga y avisa errores al iniciar\n'
 
 : > "$TEST_LOG"
 CLIP_CASE=empty bash "$ROOT_DIR/home/.local/bin/clipboard-menu" >/dev/null 2>&1 ||

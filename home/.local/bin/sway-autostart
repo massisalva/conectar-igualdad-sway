@@ -46,6 +46,7 @@ fi
 cleanup() {
   log "deteniendo sway-session.target"
   systemctl --user --no-block stop sway-session.target
+  systemctl --user unset-environment WAYLAND_DISPLAY SWAYSOCK 2>/dev/null || true
 }
 trap cleanup EXIT
 trap 'exit 0' INT TERM

@@ -2,7 +2,7 @@
 
 notify_info() {
   if command -v notify-send >/dev/null 2>&1; then
-    notify-send "Batería" "$1" 2>/dev/null || true
+    notify-send -a "Batería" -h string:x-canonical-private-synchronous:battery-menu "󰁹 Batería" "$1" 2>/dev/null || true
   fi
 }
 
@@ -38,14 +38,14 @@ for bat in /sys/class/power_supply/BAT*; do
     design="$(cat "$bat/energy_full_design")"
     full="$(cat "$bat/energy_full")"
 
-    if [ "$design" -gt 0 ] 2>/dev/null; then
+    if [ "$design" -gt 0 ] 2>/dev/null && [ "$full" -ge 0 ] 2>/dev/null; then
       health=$(( full * 100 / design ))
     fi
   elif [ -r "$bat/charge_full_design" ] && [ -r "$bat/charge_full" ]; then
     design="$(cat "$bat/charge_full_design")"
     full="$(cat "$bat/charge_full")"
 
-    if [ "$design" -gt 0 ] 2>/dev/null; then
+    if [ "$design" -gt 0 ] 2>/dev/null && [ "$full" -ge 0 ] 2>/dev/null; then
       health=$(( full * 100 / design ))
     fi
   fi

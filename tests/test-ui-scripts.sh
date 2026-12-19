@@ -79,7 +79,7 @@ ok "disk-manager abre rutas reales con espacios y barras invertidas, también tr
   python -c 'import json,sys; d=json.loads(sys.argv[1]); assert d["class"] == "mounted"; assert "/media/direct" in d["tooltip"]' "$disk_json" ||
     fail "disk-status omitió un USB sin particiones"
   menu="$(DISK_MANAGER_DRY_RUN=1 bash "$ROOT_DIR/home/.local/bin/disk-manager")"
-  grep -Fq 'Abrir en yazi | USB sin particiones' <<< "$menu" ||
+  grep -Fq 'Abrir en Yazi | USB sin particiones' <<< "$menu" ||
     fail "disk-manager omitió un USB sin particiones"
 )
 ok "disk-status y disk-manager admiten discos USB sin particiones"
@@ -166,9 +166,11 @@ import sys
 
 config = json.load(open(sys.argv[1], encoding="utf-8"))
 assert config["custom/music"]["escape"] is True
+assert config["custom/music"]["return-type"] == "json"
 assert config["custom/capslock"]["interval"] == "once"
 assert config["custom/capslock"]["signal"] == 8
 assert config["custom/disk"]["interval"] == 60
+assert config["custom/disk"]["escape"] is True
 assert "signal" not in config["custom/disk"]
 ' "$ROOT_DIR/home/.config/waybar/config.jsonc" || \
   fail "la configuración de módulos personalizados de Waybar es inválida"
@@ -227,6 +229,41 @@ ok "audio-output-menu distingue descripciones duplicadas sin mezclar APIs"
   bash "$ROOT_DIR/home/.local/bin/audio-output-menu" || fail "audio-output-menu da error al cancelar con Esc"
 )
 ok "audio-output-menu: Esc no es error y consulta las salidas una vez"
+
+# Auditoría 2026-12-19 (1.1): fuzzel no debe heredar LC_ALL=C (rompe el prompt UTF-8),
+# y si pactl set-default-sink falla debe avisar en vez de abortar en silencio.
+(
+  export AUDIO_NOTIFY_LOG="$TEST_ROOT/audio-notify.log"
+  : > "$AUDIO_NOTIFY_LOG"
+  fuzzel() {
+    [ "${LC_ALL:-}" != C ] || return 99
+    cat >/dev/null
+    printf '[20] Dispositivo repetido\n'
+  }
+  notify-send() { printf '%s\n' "$*" >> "$AUDIO_NOTIFY_LOG"; }
+  export -f fuzzel notify-send
+  LC_ALL=es_AR.UTF-8 bash "$ROOT_DIR/home/.local/bin/audio-output-menu" ||
+    fail "audio-output-menu pasó LC_ALL=C a fuzzel"
+  eval "real2_$(declare -f pactl)"
+  pactl() { [ "$*" != 'set-default-sink sink.two' ] || return 1; real2_pactl "$@"; }
+  export -f pactl real2_pactl
+  if LC_ALL=es_AR.UTF-8 bash "$ROOT_DIR/home/.local/bin/audio-output-menu"; then
+    fail "audio-output-menu salió con 0 aunque falló set-default-sink"
+  fi
+  grep -Fq 'No pude cambiar la salida de audio' "$AUDIO_NOTIFY_LOG" ||
+    fail "audio-output-menu no avisó al fallar set-default-sink"
+)
+ok "audio-output-menu conserva locale UTF-8 para fuzzel y avisa fallos de pactl"
+
+# Auditoría 2026-12-19 (1.2): cada .desktop en mimeapps.list existe en local o sistema.
+while IFS= read -r desktop; do
+  [ -n "$desktop" ] || continue
+  if [ ! -f "$ROOT_DIR/home/.local/share/applications/$desktop" ] &&
+     [ ! -f "/usr/share/applications/$desktop" ]; then
+    fail "mimeapps.list referencia un .desktop inexistente: $desktop"
+  fi
+done < <(sed -n 's/^[^#=][^=]*=//p' "$ROOT_DIR/home/.config/mimeapps.list" | tr ';' '\n' | sort -u)
+ok "mimeapps.list: todos los .desktop referenciados existen"
 
 WALLPAPER_TEST_HOME="$TEST_ROOT/wallpaper-home"
 WALLPAPER_CALL_FILE="$TEST_ROOT/swaymsg-call"
@@ -298,7 +335,7 @@ grep -Eq 'dark.*catppuccin-mocha' "$ROOT_DIR/check.sh" || \
   fail "check.sh no valida el tema de Yazi desde theme.toml"
 ok "verificación de Yazi apta para ejecuciones no interactivas"
 
-grep -Fq 'enabled_output="$(systemctl is-enabled nftables.service 2>&1 || true)"' "$ROOT_DIR/check.sh" || \
+grep -Fq 'enabled_output="$(LC_MESSAGES=C systemctl is-enabled nftables.service 2>&1 || true)"' "$ROOT_DIR/check.sh" || \
   fail "check.sh no conserva la salida de systemctl para nftables"
 grep -Fq "Operation not permitted|Failed to connect to system scope bus" "$ROOT_DIR/check.sh" || \
   fail "check.sh no distingue restricciones del entorno al verificar nftables"
@@ -438,19 +475,26 @@ printf 'Radio Nacional,https://radio.example/vivo?token=1\n' \
   }
   export -f ps mpc playerctl
 
+  json_field() {
+    python -c 'import json,sys; d=json.loads(sys.argv[1]); print(d[sys.argv[2]])' "$1" "$2"
+  }
+
   out_radio="$(MOCK_RADIO=1 bash "$ROOT_DIR/home/.local/bin/waybar-music")"
-  [ "$out_radio" = "󰠃  Radio Nacional" ] || fail "waybar-music no detectó radio activa ($out_radio)"
+  [ "$(json_field "$out_radio" text)" = "󰐹  Radio Nacional" ] || fail "waybar-music no detectó radio activa ($out_radio)"
+  [ "$(json_field "$out_radio" class)" = "radio" ] || fail "waybar-music no asignó clase radio ($out_radio)"
 
   out_mpd="$(MOCK_MPD=playing bash "$ROOT_DIR/home/.local/bin/waybar-music")"
-  [ "$out_mpd" = "󰎈  Spinetta - Bajan" ] || fail "waybar-music no detectó MPD reproduciendo ($out_mpd)"
+  [ "$(json_field "$out_mpd" text)" = "󰎈  Spinetta - Bajan" ] || fail "waybar-music no detectó MPD reproduciendo ($out_mpd)"
+  [ "$(json_field "$out_mpd" class)" = "playing" ] || fail "waybar-music no asignó clase playing ($out_mpd)"
 
   out_mpris="$(MOCK_MPRIS=ncspot bash "$ROOT_DIR/home/.local/bin/waybar-music")"
-  [ "$out_mpris" = "󰓇  Soda Stereo - Zoom" ] || fail "waybar-music no detectó reproductor MPRIS ($out_mpris)"
+  [ "$(json_field "$out_mpris" text)" = "󰓇  Soda Stereo - Zoom" ] || fail "waybar-music no detectó reproductor MPRIS ($out_mpris)"
 
   out_paused="$(MOCK_MPD=paused bash "$ROOT_DIR/home/.local/bin/waybar-music")"
-  [ "$out_paused" = "󰏤  Charly - Nos siguen pegando abajo" ] || fail "waybar-music no detectó MPD en pausa ($out_paused)"
+  [ "$(json_field "$out_paused" text)" = "󰏤  Charly - Nos siguen pegand…" ] || fail "waybar-music no detectó MPD en pausa ($out_paused)"
+  [ "$(json_field "$out_paused" class)" = "paused" ] || fail "waybar-music no asignó clase paused ($out_paused)"
 )
-ok "waybar-music detecta radio, MPD (playing/paused) y MPRIS"
+ok "waybar-music detecta radio, MPD (playing/paused) y MPRIS en JSON"
 
 # H5 (2026-11-20): la barra muestra el mismo reproductor que controlan el
 # click y las teclas multimedia, y mpv suelto no cuenta.
@@ -481,19 +525,21 @@ ok "waybar-music detecta radio, MPD (playing/paused) y MPRIS"
   export -f ps mpc playerctl
   music() {  # estado MPD, reproductores, estado de los reproductores
     : > "$MUSIC_CALLS"
-    shown="$(MOCK_MPD="$1" MOCK_MPRIS="$2" MOCK_PLAYER_STATUS="$3" bash "$ROOT_DIR/home/.local/bin/waybar-music")"
+    local raw
+    raw="$(MOCK_MPD="$1" MOCK_MPRIS="$2" MOCK_PLAYER_STATUS="$3" bash "$ROOT_DIR/home/.local/bin/waybar-music")"
+    shown="$(python -c 'import json,sys; print(json.loads(sys.argv[1])["text"])' "$raw")"
     MOCK_MPD="$1" MOCK_MPRIS="$2" MOCK_PLAYER_STATUS="$3" bash "$ROOT_DIR/home/.local/bin/waybar-music" --toggle
     controlled="$(cat "$MUSIC_CALLS")"
   }
 
   music paused ncspot Paused
-  [ "$shown" = "󰏤  Charly - Nos siguen pegando abajo" ] ||
+  [ "$shown" = "󰏤  Charly - Nos siguen pegand…" ] ||
     fail "con MPD y ncspot en pausa, la barra no muestra MPD ($shown)"
   [ "$controlled" = "mpc toggle" ] ||
     fail "con MPD y ncspot en pausa, las teclas no controlan MPD ($controlled)"
 
   music paused firefox.i1 Playing
-  [ "$shown" = "󰓇  Artista - Tema de firefox.i1" ] ||
+  [ "$shown" = "󰈹  Artista - Tema de firefox.…" ] ||
     fail "Firefox sonando no le gana a MPD en pausa en la barra ($shown)"
   [ "$controlled" = "playerctl firefox.i1 play-pause" ] ||
     fail "Firefox sonando no le gana a MPD en pausa en las teclas ($controlled)"
@@ -729,7 +775,7 @@ ok "expulsar desmonta todas las particiones y dice cuál lo impide"
 
   menu="$(DISK_MANAGER_DRY_RUN=1 bash "$ROOT_DIR/home/.local/bin/disk-manager")"
   grep -Fq 'Bloquear | Cifrado' <<< "$menu" || fail "un disco desbloqueado no ofrece bloquear"
-  grep -Fq 'Abrir en yazi | Datos' <<< "$menu" || fail "el contenido desbloqueado no aparece montado"
+  grep -Fq 'Abrir en Yazi | Datos' <<< "$menu" || fail "el contenido desbloqueado no aparece montado"
 
   : > "$UDISKS_LOG"
   DISK_CHOICE='2) Expulsar' bash "$ROOT_DIR/home/.local/bin/disk-manager" || fail "no pudo expulsar un disco cifrado abierto"
@@ -869,5 +915,36 @@ ok "waybar-music reconoce radios en playlists con CRLF y no confunde URLs vacía
   [ "$(open_active)" = "grafico:firefox" ] || fail "waybar-music no reconoce un reproductor MPRIS con mayúsculas (H5)"
 )
 ok "waybar-music abre el reproductor aunque su bus MPRIS tenga mayúsculas"
+
+# Auditoría 2026-12-19: shortcut-help cierra al ser matado por señal (>=128),
+# y swaylock/waybar conservan contraste en Caps Lock y hover de DND.
+(
+  export HELP_CALLS="$TEST_ROOT/help-calls"
+  : > "$HELP_CALLS"
+  fuzzel() {
+    local count
+    count="$(wc -l < "$HELP_CALLS")"
+    printf 'call\n' >> "$HELP_CALLS"
+    cat >/dev/null
+    if [ "$count" -eq 0 ]; then
+      printf '󰀻  Aplicaciones\n'
+      return 0
+    fi
+    return 143
+  }
+  export -f fuzzel
+  bash "$ROOT_DIR/home/.local/bin/shortcut-help"
+  [ "$(wc -l < "$HELP_CALLS")" -eq 2 ] ||
+    fail "shortcut-help volvió a abrir el menú al recibir SIGTERM en una subpágina"
+)
+ok "shortcut-help se cierra cuando fuzzel recibe una señal"
+
+# Verificar que swaylock distinga tecla pulsada en modo Bloq Mayús.
+python -c '
+import sys
+cfg = dict(line.split("=", 1) for line in open(sys.argv[1], encoding="utf-8") if "=" in line)
+assert cfg["ring-caps-lock-color"] != cfg["caps-lock-key-hl-color"], cfg
+' "$ROOT_DIR/home/.config/swaylock/config" || fail "swaylock no distingue el highlight de tecla con Bloq Mayús"
+ok "swaylock tiene feedback de tecla en modo Bloq Mayús"
 
 printf 'Pruebas de scripts UI: OK\n'

@@ -10,7 +10,7 @@ status() {
   if ! command -v makoctl >/dev/null 2>&1; then
     printf '{"text":"","class":"inactive","tooltip":"Mako no está disponible"}\n'
   elif is_dnd; then
-    printf '{"text":"󰁎  No molestar","class":"active","tooltip":"No molestar activo\\nClick para desactivar"}\n'
+    printf '{"text":"󰂛  DND","class":"active","tooltip":"No molestar activo\\nClick para desactivar"}\n'
   else
     printf '{"text":"","class":"inactive","tooltip":"Notificaciones activas"}\n'
   fi
@@ -20,10 +20,10 @@ toggle() {
   command -v makoctl >/dev/null 2>&1 || exit 1
 
   if is_dnd; then
-    makoctl mode -r do-not-disturb
-    notify-send -a "Notificaciones" -t 1500 -h string:x-canonical-private-synchronous:notification-mode "󰂛 Notificaciones" "No molestar desactivado" 2>/dev/null || true
+    makoctl mode -r do-not-disturb || exit 1
+    notify-send -a "Notificaciones" -t 1500 -h string:x-canonical-private-synchronous:notification-mode "󰂚 Notificaciones" "No molestar desactivado" 2>/dev/null || true
   else
-    makoctl mode -a do-not-disturb
+    makoctl mode -a do-not-disturb || exit 1
   fi
   # Que Waybar lo muestre ya (señal 9 de custom/dnd), sin esperar su próxima
   # consulta, que queda cada 60 s por si el modo se cambia con makoctl directo.

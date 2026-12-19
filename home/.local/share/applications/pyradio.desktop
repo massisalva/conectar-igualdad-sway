@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=PyRadio
-GenericName=Internet Radio
+GenericName=Radio por internet
 Comment=Radio por internet en terminal
 Exec=foot --app-id foot-music-pyradio -e /usr/bin/pyradio --theme catppuccin-mocha --use-player mpv
 Icon=pyradio

@@ -62,6 +62,10 @@ open_yazi() {
     exit 1
   fi
 
+  rm -f "$MENU"
+  if [ "$(type -t foot)" = "file" ]; then
+    exec foot --app-id foot-files -e yazi "$dir"
+  fi
   foot --app-id foot-files -e yazi "$dir"
 }
 
@@ -99,7 +103,22 @@ add_item() {
 
 check_dependencies
 
+HAS_EXTERNAL_DISK=0
+
 while IFS=$'\x1f' read -r NAME TYPE FSTYPE LABEL MOUNTPOINT PKNAME TRAN RM ROOT HAS_CHILDREN; do
+  case "$NAME" in
+    /dev/zram*|/dev/loop*) continue ;;
+  esac
+
+  case "$TRAN:$RM" in
+    usb:*|mmc:*|*:1) ;;
+    *) continue ;;
+  esac
+
+  if [ "$TYPE" = disk ]; then
+    HAS_EXTERNAL_DISK=1
+  fi
+
   # crypt: el contenido ya desbloqueado de un disco cifrado (/dev/mapper/...).
   case "$TYPE" in part|disk|crypt) ;; *) continue ;; esac
   [ -n "$FSTYPE" ] || continue
@@ -113,15 +132,6 @@ while IFS=$'\x1f' read -r NAME TYPE FSTYPE LABEL MOUNTPOINT PKNAME TRAN RM ROOT 
 
   case "$MOUNTPOINT" in
     /|/boot|/boot/*|"[SWAP]") continue ;;
-  esac
-
-  case "$NAME" in
-    /dev/zram*|/dev/loop*) continue ;;
-  esac
-
-  case "$TRAN:$RM" in
-    usb:*|mmc:*|*:1) ;;
-    *) continue ;;
   esac
 
   [ -n "${SEEN[$NAME]:-}" ] && continue
@@ -154,22 +164,25 @@ while IFS=$'\x1f' read -r NAME TYPE FSTYPE LABEL MOUNTPOINT PKNAME TRAN RM ROOT 
     else
       add_item "󰌿  Desbloquear y montar | $LABEL_DISPLAY" "unlock" "$NAME" "" "$DISK" "$FSTYPE"
     fi
-    add_item "󰓆  Expulsar | $LABEL_DISPLAY" "poweroff" "$NAME" "" "$DISK" "$FSTYPE"
+    add_item "󰇪  Expulsar | $LABEL_DISPLAY" "poweroff" "$NAME" "" "$DISK" "$FSTYPE"
   elif [ -n "$MOUNTED" ]; then
-    add_item "󰉋  Abrir en yazi | $LABEL_DISPLAY" "open" "$NAME" "$MOUNTED" "$DISK" "$FSTYPE"
-    add_item "󰍛  Desmontar | $LABEL_DISPLAY" "unmount" "$NAME" "$MOUNTED" "$DISK" "$FSTYPE"
-    add_item "󰓆  Expulsar | $LABEL_DISPLAY" "poweroff" "$NAME" "$MOUNTED" "$DISK" "$FSTYPE"
+    add_item "󰉋  Abrir en Yazi | $LABEL_DISPLAY" "open" "$NAME" "$MOUNTED" "$DISK" "$FSTYPE"
+    add_item "󱁌  Desmontar | $LABEL_DISPLAY" "unmount" "$NAME" "$MOUNTED" "$DISK" "$FSTYPE"
+    add_item "󰇪  Expulsar | $LABEL_DISPLAY" "poweroff" "$NAME" "$MOUNTED" "$DISK" "$FSTYPE"
   else
     add_item "󰋊  Montar | $LABEL_DISPLAY" "mount" "$NAME" "" "$DISK" "$FSTYPE"
     add_item "󰋊  Montar solo lectura | $LABEL_DISPLAY" "mount_ro" "$NAME" "" "$DISK" "$FSTYPE"
-    add_item "󰓆  Expulsar | $LABEL_DISPLAY" "poweroff" "$NAME" "" "$DISK" "$FSTYPE"
+    add_item "󰇪  Expulsar | $LABEL_DISPLAY" "poweroff" "$NAME" "" "$DISK" "$FSTYPE"
   fi
 done < <(
-  lsblk -J -p -o NAME,TYPE,FSTYPE,LABEL,MOUNTPOINT,PKNAME,TRAN,RM |
+  lsblk -J -p -o NAME,TYPE,FSTYPE,LABEL,MOUNTPOINT,PKNAME,TRAN,RM 2>/dev/null |
   python -c '
 import json, sys
 
-data = json.load(sys.stdin)
+try:
+    data = json.load(sys.stdin)
+except ValueError:
+    data = {}
 
 def walk(nodes, parent_tran="", parent_rm="", root=""):
     for n in nodes:
@@ -199,7 +212,11 @@ walk(data.get("blockdevices") or [])
 )
 
 if [ ! -s "$MENU" ]; then
-  notify_info "No hay discos externos conectados"
+  if [ "$HAS_EXTERNAL_DISK" -eq 1 ]; then
+    notify_info "Hay un disco externo conectado sin particiones montables"
+  else
+    notify_info "No hay discos externos conectados"
+  fi
   exit 0
 fi
 

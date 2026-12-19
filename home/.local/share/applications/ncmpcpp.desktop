@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=ncmpcpp
-GenericName=Music Player
+GenericName=Reproductor de música
 Comment=Cliente de MPD en terminal
 Exec=foot --app-id foot-music-ncmpcpp -e ncmpcpp
 Icon=mpd

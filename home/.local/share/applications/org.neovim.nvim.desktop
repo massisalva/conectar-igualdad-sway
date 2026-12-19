@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Neovim
+GenericName=Editor de texto
+Comment=Edita archivos de texto en terminal
+TryExec=nvim
+Exec=foot --app-id foot-term -e /usr/bin/nvim %F
+Icon=nvim
+Terminal=false
+StartupNotify=false
+Categories=Utility;TextEditor;ConsoleOnly;
+Keywords=Text;editor;texto;codigo;código;nvim;
+MimeType=text/english;text/plain;text/markdown;application/json;application/xml;text/xml;text/x-makefile;text/x-c++hdr;text/x-c++src;text/x-chdr;text/x-csrc;text/x-java;text/x-moc;text/x-pascal;text/x-tcl;text/x-tex;application/x-shellscript;text/x-c;text/x-c++;

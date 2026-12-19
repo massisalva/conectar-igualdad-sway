@@ -8,6 +8,7 @@ After=graphical-session.target
 Environment=LC_ALL=es_AR.UTF-8
 ExecStart=/usr/bin/waybar
 ExecReload=kill -SIGUSR2 $MAINPID
+KillMode=process
 Restart=on-failure
 
 [Install]

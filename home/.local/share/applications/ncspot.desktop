@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=ncspot
-GenericName=Spotify client
+GenericName=Cliente de Spotify
 Comment=Cliente de Spotify en terminal
 Exec=foot --app-id foot-music-ncspot -e /usr/bin/ncspot
 Icon=/usr/share/icons/hicolor/scalable/apps/ncspot.svg

@@ -12,6 +12,15 @@ notify_info() {
   fi
 }
 
+confirm_wipe() {
+  local answer
+  answer="$(
+    printf "No\nSí\n" |
+      fuzzel --dmenu --only-match --width=28 --lines=2 --prompt="󰀦 Vaciar historial: "
+  )" || return 1
+  [ "$answer" = "Sí" ]
+}
+
 if ! command -v cliphist >/dev/null 2>&1; then
   notify_info "No encontré cliphist"
   exit 1
@@ -35,10 +44,11 @@ if [ -z "$items" ]; then
   exit 0
 fi
 
-selected="$(printf "%s\n────────────\n󰃢  Limpiar historial" "$items" | fuzzel --dmenu --width=50 --lines=10 --prompt="󰅌  Portapapeles: ")" || exit 0
+selected="$(printf "%s\n────────────\n󰃢  Limpiar historial" "$items" | fuzzel --dmenu --only-match --width=50 --lines=10 --prompt="󰅌 Portapapeles: ")" || exit 0
 
 case "$selected" in
   "󰃢  Limpiar historial")
+    confirm_wipe || exit 0
     cliphist wipe
     notify_info "Historial borrado"
     ;;
@@ -46,7 +56,13 @@ case "$selected" in
     exit 0
     ;;
   *)
-    printf "%s" "$selected" | cliphist decode | wl-copy
+    tmp="$(mktemp)"
+    trap 'rm -f -- "$tmp"' EXIT
+    if ! printf "%s" "$selected" | cliphist decode > "$tmp" 2>/dev/null; then
+      notify_info "No pude leer la entrada del portapapeles"
+      exit 1
+    fi
+    wl-copy < "$tmp"
     notify_info "Copiado al portapapeles"
     ;;
 esac

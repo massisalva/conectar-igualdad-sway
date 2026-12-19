@@ -4,29 +4,35 @@ set -u
 
 if ! command -v fuzzel >/dev/null 2>&1; then
   command -v notify-send >/dev/null 2>&1 &&
-    notify-send -a "Atajos" -h string:x-canonical-private-synchronous:shortcut-help "󰌌 Atajos" "No se encontró fuzzel" 2>/dev/null || true
+    notify-send -a "Atajos" -h string:x-canonical-private-synchronous:shortcut-help "󰌌 Atajos" "No encontré fuzzel" 2>/dev/null || true
   exit 1
 fi
 
 menu() {
-  local prompt="$1"
-  local lines="$2"
-  shift 2
+  local font="$1"
+  local width="$2"
+  local prompt="$3"
+  local lines="$4"
+  shift 4
 
   printf '%s\n' "$@" |
-    fuzzel --dmenu --font='Lexend:size=10' --line-height=21 \
-      --width=55 --lines="$lines" --prompt="$prompt"
+    fuzzel --dmenu --only-match --font="$font" --line-height=21 \
+      --width="$width" --lines="$lines" --prompt="$prompt"
 }
 
 show_page() {
   local title="$1"
   shift
-  menu "$title: " "$(( $# + 1 ))" "$@" '󰁍  Volver' >/dev/null || true
+  local status=0
+  menu 'JetBrainsMono Nerd Font:size=9.5' 66 "$title: " "$(( $# + 2 ))" "$@" '────────────' '󰁍  Volver' >/dev/null || status=$?
+  # Si alguien cerró fuzzel con señal (ej. click en el lanzador de Waybar),
+  # salir de la guía en vez de volver al menú principal (auditoría 2026-12-19).
+  [ "$status" -lt 128 ] || exit 0
 }
 
 while true; do
   category="$(
-    menu '󰌌 Atajos: ' 11 \
+    menu 'Lexend:size=10' 36 '󰌌 Atajos: ' 12 \
       '󰀻  Aplicaciones' \
       '󰆾  Foco y movimiento' \
       '󰧨  Escritorios' \
@@ -37,7 +43,8 @@ while true; do
       '󰄀  Capturas' \
       '󰐥  Sistema y sesión' \
       '󰂚  Notificaciones' \
-      '󰜄  Salir'
+      '────────────' \
+      '󰅖  Salir'
   )" || exit 0
 
   case "$category" in
@@ -77,8 +84,8 @@ while true; do
       ;;
     '󰕰  Apertura y disposición')
       show_page '󰕰 Apertura y disposición' \
-        'Super + V          Abrir la próxima ventana debajo (split v)' \
-        'Super + Shift + B  Abrir la próxima ventana al lado (split h)' \
+        'Super + V          Abrir próxima ventana debajo (split v)' \
+        'Super + Shift + B  Abrir próxima ventana al lado (split h)' \
         'Super + S          Apilar ventanas' \
         'Super + W          Mostrar ventanas en pestañas' \
         'Super + T          Alternar mosaico horizontal/vertical' \
@@ -94,13 +101,13 @@ while true; do
       ;;
     '󰩨  Redimensionado')
       show_page '󰩨 Redimensionado' \
-        'Super + R                    Entrar al modo redimensionar' \
-        'H o Izquierda              Reducir ancho 10 px' \
-        'L o Derecha                Aumentar ancho 10 px' \
-        'K o Arriba                 Reducir alto 10 px' \
-        'J o Abajo                  Aumentar alto 10 px' \
-        'Shift + dirección          Hacer el mismo cambio en 30 px' \
-        'Enter o Escape             Salir del modo redimensionar'
+        'Super + R          Entrar al modo redimensionar' \
+        'H o Izquierda      Reducir ancho 10 px' \
+        'L o Derecha        Aumentar ancho 10 px' \
+        'K o Arriba         Reducir alto 10 px' \
+        'J o Abajo          Aumentar alto 10 px' \
+        'Shift + dirección  Hacer el mismo cambio en 30 px' \
+        'Enter o Escape     Salir del modo redimensionar'
       ;;
     '󰕾  Multimedia')
       show_page '󰕾 Multimedia' \
@@ -115,14 +122,14 @@ while true; do
     '󰄀  Capturas')
       show_page '󰄀 Capturas' \
         'Super + Shift + S      Abrir menú de capturas' \
-        'Print                Guardar pantalla completa' \
+        'Print                  Guardar pantalla completa' \
         'Super + Print          Guardar una región' \
-        'Shift + Print        Guardar la ventana enfocada' \
-        'Ctrl + Print         Copiar pantalla completa' \
+        'Shift + Print          Guardar la ventana enfocada' \
+        'Ctrl + Print           Copiar pantalla completa' \
         'Super + Shift + Print  Copiar una región'
       ;;
     '󰐥  Sistema y sesión')
-      show_page '󰐥 Sistema' \
+      show_page '󰐥 Sistema y sesión' \
         'Super + Ctrl + L   Bloquear' \
         'Super + Ctrl + T   Activar/desactivar touchpad' \
         'Super + Ctrl + S   Alternar luz nocturna' \
@@ -137,6 +144,7 @@ while true; do
         'Super + Shift + N  Recuperar la última' \
         'Super + Ctrl + N   Alternar No molestar'
       ;;
+    '────────────') ;;
     *) exit 0 ;;
   esac
 done

@@ -45,7 +45,7 @@ for index in "${!wallpapers[@]}"; do
   entries+=("$entry")
 done
 
-selected="$(printf '%s\n' "${entries[@]}" | fuzzel --dmenu --width=55 --lines=10 --prompt='󰸉  Fondo: ')" || exit 0
+selected="$(printf '%s\n' "${entries[@]}" | fuzzel --dmenu --only-match --width=55 --lines=10 --prompt='󰸉 Fondo: ')" || exit 0
 selected_index="${selected%% *}"
 
 if [[ ! "$selected_index" =~ ^[0-9]+$ ]]; then

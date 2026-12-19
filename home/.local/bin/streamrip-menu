@@ -36,10 +36,11 @@ resolve_deezer_url() {
     # Solo HTTPS, también en las redirecciones (auditoría 2026-11-28, B2).
     final="$(curl -sSL --proto =https --proto-redir =https --max-time 15 --max-redirs 10 \
         -o /dev/null -w '%{url_effective}' "$url")" || return 1
+    final="${final%%#*}"
     final="${final%%\?*}"
     final="${final%/}"
-    # Idioma opcional, también con región (es-419); streamrip acepta los dos.
-    if [[ "$final" =~ ^https://www\.deezer\.com/([a-z]{2}(-[a-z0-9]{2,3})?/)?(album|artist|playlist|track)/[0-9]+$ ]]; then
+    # Idioma opcional, también con región (es-419, es-AR); streamrip acepta los dos.
+    if [[ "$final" =~ ^https://www\.deezer\.com/([a-zA-Z]{2}(-[a-zA-Z0-9]{2,3})?/)?(album|artist|playlist|track)/[0-9]+$ ]]; then
         printf '%s' "$final"
         return 0
     fi

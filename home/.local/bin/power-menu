@@ -22,7 +22,7 @@ confirm() {
 
   choice="$(
     printf "No\nSí\n" |
-      fuzzel --dmenu --width=28 --lines=2 --prompt="󰌾 Confirmar $action: "
+      fuzzel --dmenu --only-match --width=28 --lines=2 --prompt="󰀦 Confirmar $action: "
   )"
 
   [ "$choice" = "Sí" ]
@@ -46,8 +46,8 @@ if ! command -v fuzzel >/dev/null 2>&1; then
 fi
 
 choice="$(
-  printf "󰌾  Bloquear\n󰒲  Suspender\n󰜉  Reiniciar\n󰐥  Apagar\n󰗼  Salir de Sway\n────────────\n󰜄  Cancelar\n" |
-    fuzzel --dmenu --width=26 --lines=7 --prompt="󰐥 Energía: "
+  printf "󰌾  Bloquear\n󰒲  Suspender\n󰜉  Reiniciar\n󰐥  Apagar\n󰗼  Salir de Sway\n────────────\n󰅖  Cancelar\n" |
+    fuzzel --dmenu --only-match --width=26 --lines=7 --prompt="󰐥 Energía: "
 )"
 
 case "$choice" in

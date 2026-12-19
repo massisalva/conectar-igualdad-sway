@@ -55,7 +55,12 @@ ensure_dir() {
 }
 
 notify_ok() {
-  notify_info "Guardada: $1" 2500
+  local display="$1"
+  # shellcheck disable=SC2088  # tilde literal para acortar la ruta en la notificación
+  case "$display" in
+    "$HOME"/*) display="~/${display#"$HOME"/}" ;;
+  esac
+  notify_info "Guardada: $display" 2500
 }
 
 notify_clip() {
@@ -105,8 +110,12 @@ print(f"{x},{y} {w}x{h}")
 }
 
 choose_mode() {
-  printf "󰍹  Pantalla completa\n󰩭  Seleccionar región\n󰖲  Ventana enfocada\n󰅍  Copiar pantalla completa\n󰅍  Copiar región\n󰜄  Cancelar\n" |
-    fuzzel --dmenu --width=34 --lines=6 --prompt="󰄀 Captura: "
+  printf "󰍹  Pantalla completa\n󰩭  Seleccionar región\n󰖲  Ventana enfocada\n󰅍  Copiar pantalla completa\n󰅍  Copiar región\n────────────\n󰅖  Cancelar\n" |
+    fuzzel --dmenu --only-match --width=34 --lines=7 --prompt="󰄀 Captura: "
+}
+
+slurp_region() {
+  slurp -b 11111b88 -c 89b4faff -s 89b4fa22 -w 2
 }
 
 mode="${1:-}"
@@ -141,7 +150,7 @@ case "$mode" in
       notify_info "No encontré slurp"
       exit 1
     fi
-    geometry="$(slurp || true)"
+    geometry="$(slurp_region || true)"
     [ -n "$geometry" ] || { notify_cancel; exit 0; }
     ensure_dir
     grim -g "$geometry" "$file" || capture_failed
@@ -161,7 +170,10 @@ case "$mode" in
       notify_info "No encontré wl-copy"
       exit 1
     fi
-    grim - | wl-copy || capture_failed
+    tmp="$(mktemp)"
+    trap 'rm -f -- "$tmp"' EXIT
+    grim "$tmp" || capture_failed
+    wl-copy < "$tmp" || capture_failed
     notify_clip "Pantalla completa"
     ;;
 
@@ -172,9 +184,12 @@ case "$mode" in
         exit 1
       fi
     done
-    geometry="$(slurp || true)"
+    geometry="$(slurp_region || true)"
     [ -n "$geometry" ] || { notify_cancel; exit 0; }
-    grim -g "$geometry" - | wl-copy || capture_failed
+    tmp="$(mktemp)"
+    trap 'rm -f -- "$tmp"' EXIT
+    grim -g "$geometry" "$tmp" || capture_failed
+    wl-copy < "$tmp" || capture_failed
     notify_clip "Región seleccionada"
     ;;
 

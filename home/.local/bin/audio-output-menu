@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
 set -euo pipefail
-export LC_ALL=C
 
 notify() {
   if command -v notify-send >/dev/null 2>&1; then
@@ -16,18 +15,26 @@ for cmd in pactl fuzzel; do
   fi
 done
 
-mapfile -t sinks < <(
-  pactl list short sinks | awk -F '\t' '{print $1 "\t" $2}'
-)
-
-if [ "${#sinks[@]}" -eq 0 ]; then
-  notify "No se encontraron salidas de audio."
+if ! short_sinks="$(LC_ALL=C pactl list short sinks 2>/dev/null)"; then
+  notify "No pude consultar las salidas de audio"
   exit 1
 fi
 
-default="$(pactl get-default-sink 2>/dev/null || true)"
+mapfile -t sinks < <(
+  awk -F '\t' 'NF >= 2 {print $1 "\t" $2}' <<< "$short_sinks"
+)
+
+if [ "${#sinks[@]}" -eq 0 ]; then
+  notify "No se encontraron salidas de audio"
+  exit 1
+fi
+
+default="$(LC_ALL=C pactl get-default-sink 2>/dev/null || true)"
 # Una sola consulta para todas las salidas (antes, una por salida).
-sinks_detail="$(pactl list sinks)"
+if ! sinks_detail="$(LC_ALL=C pactl list sinks 2>/dev/null)"; then
+  notify "No pude leer el detalle de las salidas de audio"
+  exit 1
+fi
 
 menu="$(
   for line in "${sinks[@]}"; do
@@ -79,7 +86,10 @@ for line in "${sinks[@]}"; do
   fi
 done
 [ -n "$selected_name" ] || exit 1
-pactl set-default-sink "$selected_name"
+if ! LC_ALL=C pactl set-default-sink "$selected_name" 2>/dev/null; then
+  notify "No pude cambiar la salida de audio"
+  exit 1
+fi
 
 clean_choice="${choice#*] }"
 clean_choice="${clean_choice%"  [actual]"}"
