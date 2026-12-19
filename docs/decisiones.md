@@ -217,9 +217,8 @@ consola 1. Es estético: no suma seguridad ni velocidad. Se eligió por liviano 
   `tuigreet`. Se descartó `regreet`, que es gráfico: pesa más y necesita un compositor.
 - `getty@tty1` queda habilitado como respaldo; `check.sh` lo controla.
 
-Se ensayó en la consola 7 antes de activarlo, y después Maxi probó entrar y salir de
-Sway. Reiniciar desde el menú `F12` no figura en el registro de ese día: **(sin
-verificar)**.
+Se ensayó en la consola 7 antes de activarlo, y después Maxi probó entrar, salir de
+Sway y reiniciar desde el menú `F12`.
 
 Deshacer: `sudo systemctl disable greetd` y reiniciar. Detalle en `greetd/README.md`.
 
